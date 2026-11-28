@@ -92,6 +92,11 @@ interface HarvestDao {
         return insertDayRaw(day.copy(densityMode = mode, bulkDensityKgM3 = density))
     }
 
+    // The existing foreign keys cascade to bunkers, fuel levels and refuelings.
+    // Match the stable UID as well as the local ID and campaign.
+    @Query("DELETE FROM harvest_days WHERE id = :dayId AND dayUid = :dayUid AND processId = :processId")
+    fun deleteDay(dayId: Int, dayUid: String, processId: Int): Int
+
     @Insert
     fun insertBunkerRaw(bunker: HarvestBunker): Long
 

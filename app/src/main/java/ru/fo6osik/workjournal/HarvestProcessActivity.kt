@@ -138,7 +138,8 @@ class HarvestProcessActivity : AppCompatActivity() {
         buttonNewDay.setOnClickListener {
             val active = currentDays.firstOrNull { it.status == "ACTIVE" }
             if (active == null) showNewDayDialog() else startActivity(Intent(this, HarvestDayActivity::class.java)
-                .putExtra(HarvestDayActivity.EXTRA_DAY_ID, active.id))
+                .putExtra(HarvestDayActivity.EXTRA_DAY_ID, active.id)
+                .putExtra(HarvestDayActivity.EXTRA_FROM_CAMPAIGN, true))
         }
 
         findViewById<Button>(R.id.buttonEditHarvestActualArea).setOnClickListener { showActualAreaDialog() }
@@ -352,7 +353,8 @@ class HarvestProcessActivity : AppCompatActivity() {
                 if (generation != navigationGeneration || isFinishing || isDestroyed ||
                     dayCalendar.calendar.selectedDate != date) return@runOnUiThread
                 if (available) startActivity(Intent(this, HarvestDayActivity::class.java)
-                    .putExtra(HarvestDayActivity.EXTRA_DAY_ID, dayId))
+                    .putExtra(HarvestDayActivity.EXTRA_DAY_ID, dayId)
+                    .putExtra(HarvestDayActivity.EXTRA_FROM_CAMPAIGN, true))
                 else {
                     Toast.makeText(this, "Рабочий день больше недоступен", Toast.LENGTH_SHORT).show()
                     loadProcess()
@@ -595,7 +597,7 @@ class HarvestProcessActivity : AppCompatActivity() {
                             ).putExtra(
                                 HarvestDayActivity.EXTRA_DAY_ID,
                                 dayId
-                            )
+                            ).putExtra(HarvestDayActivity.EXTRA_FROM_CAMPAIGN, true)
                         )
                     }
 

@@ -236,7 +236,18 @@ class HarvestReminderReceiver :
                  */
 
             } finally {
-                pendingResult.finish()
+                // A deletion can overlap an already running broadcast. Recheck after
+                // notification/scheduling so it cannot leave an alarm for a missing day.
+                try {
+                    if (DatabaseProvider.getDatabase(context.applicationContext)
+                            .harvestDao().getDayById(dayId) == null) {
+                        HarvestReminderManager.disable(context, dayId)
+                    }
+                } catch (_: Exception) {
+                    // A subsequent broadcast still checks that its day exists.
+                } finally {
+                    pendingResult.finish()
+                }
             }
         }.start()
     }

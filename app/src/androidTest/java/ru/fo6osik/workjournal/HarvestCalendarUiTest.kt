@@ -121,6 +121,49 @@ class HarvestCalendarUiTest {
                 .findViewWithTag<TextView>("harvest-date-summary").performClick() }
             await(s) { it.calendar.month == null }
         }
+        // Exercise the real menu and confirmation, including cancellation, then
+        // check that the parent calendar refreshes. Preserve the stale-day test above.
+        val toDelete = day("2026-10-21")
+        launch().use { s ->
+            await(s) { it.calendar.month == "2026-10" }
+            s.onActivity { a ->
+                val v = a.findViewById<HarvestDayCalendarView>(R.id.harvestDayCalendar)
+                v.findViewWithTag<TextView>("harvest-date-2026-10-21").performClick()
+                v.findViewWithTag<TextView>("harvest-date-summary").performClick()
+            }
+            val stop = System.nanoTime() + 10_000_000_000L
+            var ready = false
+            while (!ready && System.nanoTime() < stop) {
+                instrumentation.runOnMainSync {
+                    ready = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                        .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)
+                        .filterIsInstance<HarvestDayActivity>().any {
+                            it.intent.getIntExtra(HarvestDayActivity.EXTRA_DAY_ID, -1) == toDelete &&
+                                it.findViewById<TextView>(R.id.textHarvestDayDate).text.toString() == "21.10.2026"
+                        }
+                }
+                if (!ready) Thread.sleep(50)
+            }
+            assertTrue("Day ready", ready)
+            fun openDelete() {
+                androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withContentDescription("Настройки рабочего дня"))
+                    .perform(androidx.test.espresso.action.ViewActions.click())
+                androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withText("Удалить рабочий день"))
+                    .perform(androidx.test.espresso.action.ViewActions.click())
+            }
+            openDelete()
+            androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withText("Отмена"))
+                .perform(androidx.test.espresso.action.ViewActions.click())
+            assertNotNull(dao.getDayById(toDelete))
+            openDelete()
+            androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withText("Удалить"))
+                .perform(androidx.test.espresso.action.ViewActions.click())
+            await(s) { it.calendar.month == null }
+            assertNull(dao.getDayById(toDelete))
+            assertNotNull(dao.getProcessById(processId))
+            assertEquals(0L, HarvestReminderManager.getNextAt(context, toDelete))
+            assertFalse(HarvestReminderManager.isEnabled(context, toDelete))
+        }
     }
     @Test fun groupedViewShowsIndividualNavigationWithoutChangingRoomConstraint() {
         instrumentation.runOnMainSync {

@@ -42,6 +42,8 @@ class HarvestDayActivity : AppCompatActivity() {
         const val EXTRA_DAY_ID =
             "harvest_day_id"
 
+        const val EXTRA_FROM_CAMPAIGN = "harvest_from_campaign"
+
         const val EXTRA_OPEN_ADD_BUNKER =
             "harvest_open_add_bunker"
 
@@ -66,6 +68,7 @@ class HarvestDayActivity : AppCompatActivity() {
 
     private var dayId: Int = -1
     private var currentDay: HarvestDay? = null
+    private var deletionInProgress = false
     private var currentProcess: HarvestProcess? = null
     private var allDays: List<HarvestDay> =
         emptyList()
@@ -248,9 +251,18 @@ class HarvestDayActivity : AppCompatActivity() {
             item.itemId ==
             MENU_DAY_SETTINGS_ID
         ) {
+            if (deletionInProgress || currentDay == null) return true
+            val deleteLabel = android.text.SpannableString("Удалить рабочий день").apply {
+                setSpan(android.text.style.ForegroundColorSpan(Color.rgb(183, 28, 28)),
+                    0, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
             AlertDialog.Builder(this).setTitle("Настройки рабочего дня")
-                .setItems(arrayOf("Настройка событий", "Настройка насыпной плотности")) { _, index ->
-                    if (index == 0) showDaySettingsDialog() else showDayDensityDialog()
+                .setItems(arrayOf<CharSequence>("Настройка событий", "Настройка насыпной плотности", deleteLabel)) { _, index ->
+                    when (index) {
+                        0 -> showDaySettingsDialog()
+                        1 -> showDayDensityDialog()
+                        2 -> currentDay?.let { showDeleteDayDialog(it) }
+                    }
                 }.show()
             return true
         }
@@ -262,6 +274,7 @@ class HarvestDayActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (deletionInProgress) return
 
         currentDay?.let {
             day ->
@@ -465,6 +478,7 @@ class HarvestDayActivity : AppCompatActivity() {
                     )
 
                 runOnUiThread {
+                    if (deletionInProgress || isFinishing || isDestroyed) return@runOnUiThread
                     currentDay =
                         day
 
@@ -1207,6 +1221,67 @@ class HarvestDayActivity : AppCompatActivity() {
                     latestBunker
                         .createdAt
             )
+    }
+
+    private fun showDeleteDayDialog(day: HarvestDay) {
+        if (deletionInProgress) return
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Удалить рабочий день?")
+            .setMessage("${formatDateForUi(day.workDate)}\n\nВсе записи этого рабочего дня будут безвозвратно удалены. Результаты уборочной кампании будут пересчитаны автоматически.")
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Удалить", null)
+            .create()
+        dialog.setOnShowListener {
+            val confirm = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            val cancel = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+            confirm.setTextColor(Color.rgb(183, 28, 28))
+            confirm.setOnClickListener {
+                if (deletionInProgress) return@setOnClickListener
+                deletionInProgress = true
+                confirm.isEnabled = false
+                cancel.isEnabled = false
+                dialog.setCancelable(false)
+                dialog.setCanceledOnTouchOutside(false)
+                Thread {
+                    val result = runCatching {
+                        val dao = DatabaseProvider.getDatabase(applicationContext).harvestDao()
+                        check(dao.deleteDay(day.id, day.dayUid, day.processId) == 1) {
+                            "Рабочий день больше недоступен"
+                        }
+                    }
+                    // Cancel only after a successful database deletion. Persist disabled state
+                    // so a pending notification action cannot restart a deleted day's reminder.
+                    val reminderResult = if (result.isSuccess) runCatching {
+                        HarvestReminderManager.disable(applicationContext, day.id)
+                    } else null
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        if (result.isSuccess) {
+                            currentDay = null
+                            dialog.dismiss()
+                            Toast.makeText(this,
+                                if (reminderResult?.isFailure == true)
+                                    "День удалён. Не удалось отменить напоминание"
+                                else "Рабочий день удалён", Toast.LENGTH_LONG).show()
+                            if (!intent.getBooleanExtra(EXTRA_FROM_CAMPAIGN, false)) {
+                                startActivity(Intent(this, HarvestProcessActivity::class.java)
+                                    .putExtra(HarvestProcessActivity.EXTRA_PROCESS_ID, day.processId))
+                            }
+                            finish()
+                        } else {
+                            deletionInProgress = false
+                            confirm.isEnabled = true
+                            cancel.isEnabled = true
+                            dialog.setCancelable(true)
+                            dialog.setCanceledOnTouchOutside(true)
+                            Toast.makeText(this, "Ошибка удаления рабочего дня: ${result.exceptionOrNull()?.message}",
+                                Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }.start()
+            }
+        }
+        dialog.show()
     }
 
     private fun showDaySettingsDialog() {
