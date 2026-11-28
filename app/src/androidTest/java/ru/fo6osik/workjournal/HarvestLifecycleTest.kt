@@ -96,6 +96,64 @@ class HarvestLifecycleTest {
         assertEquals("2026-10-11",dao.getProcessById(process)!!.endDate)
         assertEquals(later,dao.getDayById(second))
         assertEquals(2.0,dao.getDayById(first)!!.harvestedAreaHa!!,0.0)
+        // Keep the original lifecycle assertions and exercise removal in the same
+        // synthetic in-memory database, without changing the fixed CI test count.
+        val campaignBefore = dao.getProcessById(process)
+        val fuel = db.harvestFuelDao()
+        dao.updateDayDensity(first, "CUSTOM", 750.0)
+        dao.updateDayDensity(second, "CUSTOM", 750.0)
+        dao.insertBunkerRaw(HarvestBunker(bunkerUid="delete-full",dayId=first,fillTime="11:00",postEventType="MEAL"))
+        dao.insertBunkerRaw(HarvestBunker(bunkerUid="keep-half",dayId=second,fillTime="11:00",fillLevel="HALF"))
+        fuel.saveLevels(first,80.0,50.0)
+        fuel.saveRefill(first,null,50.0,80.0,"12:00","DAY")
+        fuel.saveLevels(second,90.0,60.0)
+        fuel.saveRefill(second,null,60.0,90.0,"12:00","DAY")
+        val firstStored = dao.getDayById(first)!!
+        val secondStored = dao.getDayById(second)!!
+        val keptBunkers = dao.getBunkersForDay(second)
+        val keptFuel = fuel.getDay(second)
+        val keptRefills = fuel.getRefills(second)
+        fun totals() = HarvestCalculator.campaign(8.0, dao.getDaysForProcess(process).map {
+            HarvestCalculator.DayInput(dao.getBunkersForDay(it.id).map { bunker -> bunker.fillLevel },
+                it.harvestedAreaHa, it.bulkDensityKgM3)
+        })
+        assertEquals(12.0, totals().volumeM3!!.min, 0.0)
+        assertEquals(9.0, totals().massTonnes!!.min, 0.0)
+        assertEquals(0, dao.deleteDay(first, "incorrect-uid", process))
+        assertEquals(0, dao.deleteDay(first, firstStored.dayUid, process + 1))
+        assertEquals(firstStored, dao.getDayById(first))
+        assertEquals(1, dao.deleteDay(first, firstStored.dayUid, process))
+        assertEquals(0, dao.deleteDay(first, firstStored.dayUid, process))
+        assertNull(dao.getDayById(first))
+        assertTrue(dao.getBunkersForDay(first).isEmpty())
+        assertNull(fuel.getDay(first))
+        assertTrue(fuel.getRefills(first).isEmpty())
+        assertEquals(secondStored, dao.getDayById(second))
+        assertEquals(keptBunkers, dao.getBunkersForDay(second))
+        assertEquals(keptFuel, fuel.getDay(second))
+        assertEquals(keptRefills, fuel.getRefills(second))
+        assertEquals(campaignBefore, dao.getProcessById(process))
+        assertEquals(1, totals().dayCount)
+        assertEquals(1, totals().bunkerCount)
+        assertEquals(4.0, totals().volumeM3!!.min, 0.0)
+        assertEquals(3.0, totals().massTonnes!!.min, 0.0)
+        assertEquals(3.0, totals().knownAreaHa, 0.0)
+        assertEquals(10.0, totals().yieldCentnersPerHa!!.min, 0.0)
+        assertEquals(1, dao.deleteDay(second, secondStored.dayUid, process))
+        assertTrue(dao.getDaysForProcess(process).isEmpty())
+        assertEquals(campaignBefore, dao.getProcessById(process))
+        db.openHelper.readableDatabase.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
+
+        // An active day can be removed and recreated for the same date.
+        dao.reopenProcess(process)
+        val active = dao.insertDay(HarvestDay(dayUid="active-delete",processId=process,
+            workDate="2026-10-12",startTime="08:00")).toInt()
+        dao.insertBunker(HarvestBunker(bunkerUid="active-bunker",dayId=active,fillTime="09:00"))
+        assertEquals(1, dao.deleteDay(active, "active-delete", process))
+        assertTrue(dao.getBunkersForDay(active).isEmpty())
+        val replacement = dao.insertDay(HarvestDay(dayUid="active-replacement",processId=process,
+            workDate="2026-10-12",startTime="08:00")).toInt()
+        assertNotEquals(active, replacement)
     }
 
 }
