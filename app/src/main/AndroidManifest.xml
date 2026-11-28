@@ -23,9 +23,6 @@
 		<activity android:name=".AddVehicleActivity" />
 		<activity android:name=".VehiclesActivity" />
 		<activity android:name=".MachinesActivity" />
-		<activity
-    android:name=".Nova340EngineActivity"
-    android:exported="false" />
         <activity android:name=".MainActivity"
             android:exported="true">
             <intent-filter>

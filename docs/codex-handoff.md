@@ -1960,3 +1960,15 @@ UI polish API23 [run 40461144386](https://github.com/Arch-relic/AgroNaliz/action
 Проверки на момент публикации: исходники/связи/места вызовов прочитаны из base; локальная Android сборка недоступна — /workspace/agronaliz-env.sh и gradle в среде отсутствуют. Тесты не запущены локально. SHA после создания коммита будет доступен в PR; CI и независимый gate необходимо проверить на exact head. Реальные данные не трогались. Старый резервный файл может вернуть удалённый день при восстановлении/импорте; правила backup не менялись. Отдельное разрешение требуется для merge и APK. Не считать будущую MAIN 1.0.11 готовой к выпуску.
 
 Публикация: [Draft PR #77](https://github.com/Arch-relic/AgroNaliz/pull/77), открыт, не объединён. Кодовый коммит 2d10263fecaa6d9108246c949ab85859e1ff7523, tree 81d66a168e84b24272bdc3b031379226dac6b892; перечень семи файлов сверён через GitHub. На кодовом SHA семь workflows были queued, успешных завершений на момент сверки нет. Этот последующий коммит меняет только отчёт; проверять новый точный head. Локальная сборка не выполнена, физическое тестирование удаления отсутствует.
+
+
+### 28.11.2026 — локальная проверка AndroidIDE, устранение двух ошибок Lint
+
+Владелец синхронизировал Draft PR #77, head a2bf8f1277b7d2605460dae20057bde5dfcfe8ca. На смартфоне (JDK 21, Gradle 8.13, SDK 36) выполнил `bash ./gradlew :app:testDebugTestUnitTest :app:lintDebugTest -PtestVersionCode=2000011 --no-daemon --console=plain`. По предоставленным XML screenshots: 15 suites, 182 tests, failures=0, errors=0, skipped=0. Общий BUILD FAILED (9m22s) из-за двух lint errors и 401 warnings. Это не инструментальные тесты.
+
+Точечное исправление:
+- app/src/main/AndroidManifest.xml: удалить только устаревшую регистрацию .Nova340EngineActivity. В дереве head нет соответствующего класса/экрана, поиск прямой ссылки не выявил результатов, Kotlin успешно компилировался при запуске unit tests. Не затрагиваем Nova340BulletinsActivity, PDF или каталог.
+- app/src/main/java/ru/fo6osik/workjournal/HarvestResultsCardView.kt: заменить Layout.BREAK_STRATEGY_SIMPLE на android.graphics.text.LineBreaker.BREAK_STRATEGY_SIMPLE — тип константы, требуемый Lint, то же целочисленное значение, константа компилируется inline. Геометрия 2×2, шрифты и расчёты прежние.
+- docs/codex-handoff.md: отчёт. Room24, версии приложения, подпись, данные, зависимости, CI и MAIN неизменны. Baseline/подавление ошибок не добавлены. Созданных/удалённых файлов нет.
+
+После этого коммита локально повторить Unit/Lint (можно offline при наличии кеша) и собрать TEST только после успешного результата. На момент публикации новый head не проверен сборкой; локальные проверки на телефоне выполнены на предыдущем SHA. Инструментальные тесты удаления и проверка установки остаются впереди. Сборка локальная, GitHub хранит исходники; удаление/ослабление действующих CI gate отдельно не производилось. PR #77 https://github.com/Arch-relic/AgroNaliz/pull/77 остаётся Draft.

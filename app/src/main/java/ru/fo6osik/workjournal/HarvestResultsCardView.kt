@@ -34,7 +34,7 @@ class HarvestResultsCardView @JvmOverloads constructor(context: Context, attrs: 
         setPadding(dp(4), dp(4), dp(4), dp(4))
         // Wrap text and grow vertically, including on small screens with a large system font.
         setSingleLine(false)
-        breakStrategy = android.text.Layout.BREAK_STRATEGY_SIMPLE
+        breakStrategy = android.graphics.text.LineBreaker.BREAK_STRATEGY_SIMPLE
         hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
     }
     // Keep two stable rows of two cells; only oversized values scroll within their cells.
