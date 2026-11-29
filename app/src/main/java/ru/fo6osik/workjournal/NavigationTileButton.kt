@@ -27,9 +27,9 @@ class NavigationTileButton @JvmOverloads constructor(
     private val brightGreen = Color.rgb(54, 133, 57)
 
     init {
-        supportBackgroundTintList = null
-        backgroundTintList = null
         background = RippleDrawable(ColorStateList.valueOf(0x22000000), surface, null)
+        // minSdk 23: use the public platform View API, not restricted AppCompat APIs.
+        backgroundTintList = null
         minWidth = 0
         minimumWidth = 0
         minHeight = 0
