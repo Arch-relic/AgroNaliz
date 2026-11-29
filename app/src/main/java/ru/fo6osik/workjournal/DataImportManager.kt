@@ -87,6 +87,7 @@ object DataImportManager {
                 sourceDatabaseVersion != 22 &&
                 sourceDatabaseVersion != 23 &&
                 !(database.version >= 25 && sourceDatabaseVersion == 24) &&
+                !(database.version >= 26 && sourceDatabaseVersion == 25) &&
                 sourceDatabaseVersion != database.version
             ) {
                 error(
@@ -121,6 +122,7 @@ object DataImportManager {
             }
 
             val fieldImages = FieldImageBackup.read(tables, sourceDatabaseVersion)
+            val warehouses = WarehouseBackup.read(tables, sourceDatabaseVersion)
 
             val counter =
                 Counter()
@@ -499,6 +501,9 @@ val seasonProcessMap =
                     counter
                 )
 
+                for (warehouse in warehouses) {
+                    if (WarehouseBackup.merge(database, warehouse)) counter.added() else counter.skipped()
+                }
                 database.setTransactionSuccessful()
 
             } finally {

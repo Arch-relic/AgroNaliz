@@ -24,6 +24,7 @@ import androidx.room.RoomDatabase
 
         FieldEntity::class,
         FieldImage::class,
+        Warehouse::class,
 
         WorkType::class,
         SeasonProcess::class,
@@ -45,7 +46,7 @@ import androidx.room.RoomDatabase
         HarvestBunker::class,
         CombineSpec::class
     ],
-    version = 25,
+    version = 26,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -64,6 +65,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun fieldDao(): FieldDao
 
     abstract fun fieldImageDao(): FieldImageDao
+
+    abstract fun warehouseDao(): WarehouseDao
 
     abstract fun workTypeDao(): WorkTypeDao
 

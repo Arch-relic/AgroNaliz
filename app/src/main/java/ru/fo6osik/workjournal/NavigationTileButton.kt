@@ -74,7 +74,11 @@ class NavigationTileButton @JvmOverloads constructor(
     }
 
     override fun onDraw(canvas: Canvas) {
+        // TextView can scroll its text internally. Paint the surface and icon in view coordinates.
+        val surfaceSave = canvas.save()
+        canvas.translate(scrollX.toFloat(), scrollY.toFloat())
         surface.draw(canvas)
+        canvas.restoreToCount(surfaceSave)
         val icon = tileIcon
         if (icon == null) {
             super.onDraw(canvas)
@@ -85,7 +89,10 @@ class NavigationTileButton @JvmOverloads constructor(
         val top = (height - groupHeight) / 2
         val left = (width - icon.intrinsicWidth) / 2
         icon.setBounds(left, top, left + icon.intrinsicWidth, top + iconHeight)
+        val iconSave = canvas.save()
+        canvas.translate(scrollX.toFloat(), scrollY.toFloat())
         icon.draw(canvas)
+        canvas.restoreToCount(iconSave)
         val save = canvas.save()
         canvas.translate(0f, (iconHeight + iconGap) / 2f)
         super.onDraw(canvas)

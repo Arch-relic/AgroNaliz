@@ -24,6 +24,12 @@ class NavigationGridUiTest {
         check(android.os.Build.HARDWARE in setOf("ranchu", "goldfish"))
     }
 
+    private fun assertAligned(first: View, second: View) {
+        assertEquals(first.top, second.top)
+        assertEquals(first.bottom, second.bottom)
+        assertEquals(first.height, second.height)
+    }
+
     @Test fun mainMenuUsesTwoColumnsAndWideOptions() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             onView(withId(R.id.buttonMachines)).check(matches(isDisplayed()))
@@ -35,7 +41,7 @@ class NavigationGridUiTest {
                 assertTrue(first.width > 0)
                 assertTrue(kotlin.math.abs(first.width - second.width) <= 1)
                 assertTrue(kotlin.math.abs(first.width - third.width) <= 1)
-                assertEquals(first.top, second.top)
+                assertAligned(first, second)
                 assertTrue(first.height >= first.width)
                 assertTrue(options.width > first.width + second.width)
                 assertTrue(options.height >= (96 * activity.resources.displayMetrics.density).toInt())
@@ -54,9 +60,10 @@ class NavigationGridUiTest {
             scenario.onActivity { activity ->
                 assertNull(activity.findViewById<View>(R.id.buttonHarvest))
                 assertTrue(activity.findViewById<View>(R.id.buttonSeasonWorks) is NavigationTileButton)
+                assertAligned(activity.findViewById(R.id.buttonEventJournal), activity.findViewById(R.id.buttonSeasonWorks))
             }
             onView(withId(R.id.buttonWarehouse)).perform(androidx.test.espresso.action.ViewActions.scrollTo(), click())
-            onView(withId(R.id.textWarehousePlaceholder)).check(matches(isDisplayed()))
+            onView(withId(R.id.buttonAddWarehouse)).check(matches(isDisplayed()))
             pressBack()
             onView(withId(R.id.buttonSeasonWorks)).perform(click())
             onView(withId(R.id.buttonHarvest)).check(matches(withText("Уборочная")))
@@ -79,6 +86,7 @@ class NavigationGridUiTest {
                 assertTrue(first.width > 0)
                 assertTrue(kotlin.math.abs(first.width - second.width) <= 1)
                 assertTrue(kotlin.math.abs(first.width - third.width) <= 1)
+                assertAligned(first, second)
             }
         }
     }

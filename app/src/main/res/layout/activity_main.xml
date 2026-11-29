@@ -7,11 +7,11 @@
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:orientation="vertical" android:padding="16dp">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal" android:gravity="top" android:layout_marginBottom="12dp">
+        android:orientation="horizontal" android:baselineAligned="false" android:gravity="top" android:layout_marginBottom="12dp">
         <ru.fo6osik.workjournal.NavigationTileButton
             android:id="@+id/buttonMachines"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:text="Список техники"
             android:drawableTop="@drawable/nav_tractor" />
@@ -19,25 +19,25 @@
         <ru.fo6osik.workjournal.NavigationTileButton
             android:id="@+id/buttonFields"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:text="Список полей"
             android:drawableTop="@drawable/nav_map" />
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal" android:gravity="top" android:layout_marginBottom="12dp">
+        android:orientation="horizontal" android:baselineAligned="false" android:gravity="top" android:layout_marginBottom="12dp">
         <ru.fo6osik.workjournal.NavigationTileButton
             android:id="@+id/buttonWorkNotes"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:text="Рабочие записи"
             android:drawableTop="@drawable/nav_journal" />
         <Space android:layout_width="12dp" android:layout_height="1dp" />
-        <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+        <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
             <ru.fo6osik.workjournal.NavigationTileButton
                 android:id="@+id/buttonContinueHarvest"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_width="match_parent" android:layout_height="match_parent"
                 android:text="Продолжить уборку" android:drawableTop="@drawable/nav_wheat"
                 android:visibility="gone" />
         </FrameLayout>

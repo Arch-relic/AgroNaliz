@@ -256,8 +256,8 @@ object DatabaseBackupManager {
              * Это защищает от частичного или неправильного
              * восстановления.
              */
-            val expectedTables = if (database.version >= 25 && backupDatabaseVersion < 25)
-                currentTables - "field_images" else currentTables
+            val expectedTables = currentTables - (if (database.version >= 25 && backupDatabaseVersion < 25) setOf("field_images") else emptySet()) -
+                (if (database.version >= 26 && backupDatabaseVersion < 26) setOf("warehouses") else emptySet())
             if (
                 expectedTables != backupTables && !(database.version>=22 && backupDatabaseVersion<22 &&
                     backupTables==expectedTables-setOf("harvest_fuel_days","harvest_refuelings"))
@@ -269,6 +269,7 @@ object DatabaseBackupManager {
             }
 			
 			FieldImageBackup.read(tablesJson, backupDatabaseVersion)
+            WarehouseBackup.read(tablesJson, backupDatabaseVersion)
             validateBackupRows(
     database = database,
     tablesJson = tablesJson,

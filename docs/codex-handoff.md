@@ -2042,3 +2042,36 @@ UI polish API23 [run 40461144386](https://github.com/Arch-relic/AgroNaliz/action
 
 ### 29.11.2026 — исправление Lint TEST 2000013
 На смартфоне сборка head f6468b7b4c54b930683e0b611d4e6eecacff9a61 остановилась на :app:lintDebugTest (2 ошибки, 412 предупреждений; 3m28s; 51 задача, 29 executed/22 up-to-date). На скриншоте подтверждён AppCompatCustomView в FieldsActivity.kt:452. SquareFieldImageView наследует AppCompatImageView. Одновременно устранён аналогичный потенциальный AppCompatCustomView у NavigationTileButton: снова AppCompatButton, но собственная заливка рисуется независимо от background tint, foreground ripple с маской, invalidate при изменении цвета. Это сохраняет квадрат, центрирование, зелёную пульсацию и контракт Button без RestrictedApi и без подавления Lint. Второй текст ошибки на скриншоте отсутствует, его точная идентичность не подтверждена. Изменены только app/src/main/java/ru/fo6osik/workjournal/FieldsActivity.kt, app/src/main/java/ru/fo6osik/workjournal/NavigationTileButton.kt, docs/codex-handoff.md. Удалений нет. Room25/миграция/backup, ключи, CI, MAIN не изменены. Ветка feature/navigation-grid, main 859a4494fb2ccfdf2324082f363e17fe6be10014, Draft PR #78 https://github.com/Arch-relic/AgroNaliz/pull/78. Android проверки исправления в чате не запускались (SDK/Gradle недоступны). Повторить синхронизацию и локальную сборку 2000013; если Lint ещё не проходит, получить полный grep Error: из отчёта. Перед установкой создать отдельную резервную копию TEST Room24; downgrade не поддерживается.
+
+
+### 29.11.2026 — TEST 2000014: выравнивание плиток и реестр складов
+Продолжение Draft PR #78 https://github.com/Arch-relic/AgroNaliz/pull/78, ветка feature/navigation-grid, исходный head 0d6c64b6f6cd64fed19e407efee9f865cba92c98, main 859a4494fb2ccfdf2324082f363e17fe6be10014. MAIN не изменять. Снимки 2000013 показали смещение и обрезание плиток с двухстрочным текстом. Отключено baseline alignment во всех четырёх навигационных меню, равная высота внутри ряда; собственное рисование фона и иконки учитывает scroll координаты TextView. Склад: кнопка + Склад как + Поле, имя до 100 символов, статус Основной/Запасной, выбор пяти предварительных категорий (урожай, агрохимия, ГСМ, семена, прочее); 1–4 полноширинные карточки с 2/3 ширины под имя, справа метки в ряд, при 5+ две колонки, обратное перестроение при удалении. Высота по размеру полуплитки, растёт при необходимости; нажатие открывает редактор, удаление с подтверждением. Метки пока назначаются вручную; количественный учёт и связь с уборочной не реализованы.
+Room26: добавочная MIGRATION_25_26 создаёт warehouses с UUID, именем, статусом, битовой маской категорий и временем создания; остальные таблицы и ключи не меняются. Full backup formatVersion1 автоматически включает таблицу; старые 18..25 восстанавливаются без складов; merge старых сохраняет локальные склады, merge26 по UUID не перезаписывает существующие. Проверка строк до записи, дубликаты/невалидные категории отвергаются. Удаление приложения и downgrade недопустимы; перед установкой создать TEST backup Room25. Полное восстановление старой копии не содержит новых складов. MAIN release gate, CI, подпись, зависимости и applicationId не менялись.
+Файлы (созданные/изменённые, удалений нет):
+- app/src/main/java/ru/fo6osik/workjournal/NavigationTileButton.kt
+- app/src/main/res/layout/activity_main.xml
+- app/src/main/res/layout/activity_work_records.xml
+- app/src/main/res/layout/activity_machines.xml
+- app/src/main/res/layout/activity_season_menu.xml
+- app/src/main/java/ru/fo6osik/workjournal/AppDatabase.kt
+- app/src/main/java/ru/fo6osik/workjournal/DatabaseProvider.kt
+- app/src/main/java/ru/fo6osik/workjournal/HarvestBackupCompatibility.kt
+- app/src/main/java/ru/fo6osik/workjournal/DatabaseBackupManager.kt
+- app/src/main/java/ru/fo6osik/workjournal/DataImportManager.kt
+- app/src/androidTest/java/ru/fo6osik/workjournal/NavigationGridUiTest.kt
+- app/src/androidTest/java/ru/fo6osik/workjournal/AppVersionUiTest.kt
+- app/src/androidTest/java/ru/fo6osik/workjournal/FieldImageTest.kt
+- app/src/androidTest/java/ru/fo6osik/workjournal/HarvestFullBackup108Test.kt
+- app/src/test/java/ru/fo6osik/workjournal/HarvestSliderRulesTest.kt
+- docs/codex-handoff.md
+- app/src/main/java/ru/fo6osik/workjournal/Warehouse.kt
+- app/src/main/java/ru/fo6osik/workjournal/WarehouseBackup.kt
+- app/src/main/res/layout/activity_warehouse.xml
+- app/src/main/java/ru/fo6osik/workjournal/WarehouseActivity.kt
+- app/src/main/res/drawable/warehouse_chemistry.xml
+- app/src/main/res/drawable/warehouse_fuel.xml
+- app/src/main/res/drawable/warehouse_seeds.xml
+- app/src/main/res/drawable/warehouse_materials.xml
+- app/src/test/java/ru/fo6osik/workjournal/WarehouseRulesTest.kt
+- app/src/androidTest/java/ru/fo6osik/workjournal/WarehouseTest.kt
+Статическая проверка исходников/точечных замен, инструментальные тесты геометрии, миграции, CRUD, backup/merge и unit тесты порога добавлены/обновлены. Android SDK и Gradle в чате отсутствуют, git clone не работает (DNS), поэтому новый код НЕ собран, Unit/Lint и инструментальные тесты НЕ запущены. Локально после синхронизации ветки: bash ~/agronaliz-sync.sh; ~/agronaliz-compile.sh 2000014; затем обычная подпись ~/bin/agronaliz-build 2000014 при успехе. Кодовый SHA будет доступен в head PR; проверенного Android SHA пока нет. Перед MAIN необходимы независимая проверка миграций/backup и отдельное решение владельца.

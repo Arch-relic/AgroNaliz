@@ -9,11 +9,11 @@
         android:gravity="center" android:text="Список техники" android:textSize="28sp"
         android:textStyle="bold" android:paddingBottom="24dp" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal" android:gravity="top" android:layout_marginBottom="12dp">
+        android:orientation="horizontal" android:baselineAligned="false" android:gravity="top" android:layout_marginBottom="12dp">
         <ru.fo6osik.workjournal.NavigationTileButton
             android:id="@+id/buttonTractors"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:text="Тракторы и автомобили"
             android:drawableTop="@drawable/nav_tractor" />
@@ -21,17 +21,17 @@
         <ru.fo6osik.workjournal.NavigationTileButton
             android:id="@+id/buttonImplements"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:text="Агрегаты"
             android:drawableTop="@drawable/nav_gear" />
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal" android:gravity="top" android:layout_marginBottom="12dp">
+        android:orientation="horizontal" android:baselineAligned="false" android:gravity="top" android:layout_marginBottom="12dp">
         <ru.fo6osik.workjournal.NavigationTileButton
             android:id="@+id/buttonMaintenance"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
             android:text="ТО и ремонты"
             android:drawableTop="@drawable/nav_wrench" />

@@ -68,12 +68,13 @@ class FieldImageTest {
             // Synthetic Room24 schema: only the new table is removed; old columns are unchanged.
             SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use {
                 it.execSQL("DROP TABLE field_images")
+                it.execSQL("DROP TABLE warehouses")
                 it.version = 24
             }
             val migrated = Room.databaseBuilder(context, AppDatabase::class.java, name)
-                .addMigrations(DatabaseProvider.MIGRATION_24_25).build()
+                .addMigrations(DatabaseProvider.MIGRATION_24_25, DatabaseProvider.MIGRATION_25_26).build()
             try {
-                assertEquals(25, migrated.openHelper.readableDatabase.version)
+                assertEquals(26, migrated.openHelper.readableDatabase.version)
                 assertEquals("retain", migrated.fieldDao().getById(id)?.note)
                 assertNull(migrated.fieldImageDao().get(id))
                 val jpeg = image(Color.GREEN)
@@ -110,6 +111,7 @@ class FieldImageTest {
             val json = read(uri)
             json.put("databaseVersion", 24)
             json.getJSONObject("tables").remove("field_images")
+            json.getJSONObject("tables").remove("warehouses")
             write(uri, json)
             assertTrue(DatabaseBackupManager.importBackup(context, uri, restored).isSuccess)
             assertNull(restored.fieldImageDao().get(id))
