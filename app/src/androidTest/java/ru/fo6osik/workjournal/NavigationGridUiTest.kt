@@ -40,6 +40,10 @@ class NavigationGridUiTest {
                 assertTrue(options.width > first.width + second.width)
                 assertTrue(options.height >= (96 * activity.resources.displayMetrics.density).toInt())
                 assertEquals("Опции", options.text.toString())
+                val sample = android.graphics.Bitmap.createBitmap(first.width, first.height, android.graphics.Bitmap.Config.ARGB_8888)
+                first.draw(android.graphics.Canvas(sample))
+                assertEquals(android.graphics.Color.rgb(234, 234, 234), sample.getPixel(first.width / 2, first.height / 10))
+                sample.recycle()
             }
         }
     }
@@ -51,6 +55,9 @@ class NavigationGridUiTest {
                 assertNull(activity.findViewById<View>(R.id.buttonHarvest))
                 assertTrue(activity.findViewById<View>(R.id.buttonSeasonWorks) is NavigationTileButton)
             }
+            onView(withId(R.id.buttonWarehouse)).perform(androidx.test.espresso.action.ViewActions.scrollTo(), click())
+            onView(withId(R.id.textWarehousePlaceholder)).check(matches(isDisplayed()))
+            pressBack()
             onView(withId(R.id.buttonSeasonWorks)).perform(click())
             onView(withId(R.id.buttonHarvest)).check(matches(withText("Уборочная")))
             onView(withId(R.id.buttonFieldWorks)).perform(click())

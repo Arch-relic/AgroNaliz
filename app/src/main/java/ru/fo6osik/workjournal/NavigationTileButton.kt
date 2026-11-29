@@ -12,24 +12,41 @@ import android.provider.Settings
 import android.util.AttributeSet
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
-import androidx.appcompat.widget.AppCompatButton
+import android.widget.Button
+import android.graphics.Canvas
+import android.graphics.drawable.Drawable
 import androidx.core.graphics.drawable.DrawableCompat
 
 /** Two-column navigation tile; grows for large fonts instead of clipping its label. */
 class NavigationTileButton @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null
-) : AppCompatButton(context, attrs) {
+) : Button(context, attrs) {
     private fun dp(value: Int) = (value * resources.displayMetrics.density + 0.5f).toInt()
-    private val surface = GradientDrawable().apply { cornerRadius = dp(12).toFloat() }
     private var pulse: ValueAnimator? = null
     private val activeTile get() = id == R.id.buttonContinueHarvest
     private val green = Color.rgb(46, 125, 50)
     private val brightGreen = Color.rgb(54, 133, 57)
 
+    private val surface = GradientDrawable().apply {
+        cornerRadius = dp(12).toFloat()
+        setColor(if (activeTile) green else Color.rgb(234, 234, 234))
+        if (!activeTile) setStroke(dp(1), Color.rgb(209, 213, 211))
+    }
+    private val tileIcon: Drawable? = compoundDrawables[1]?.mutate()
+    private val iconGap get() = if (tileIcon == null) 0 else dp(10)
+    private val iconHeight get() = tileIcon?.intrinsicHeight?.coerceAtLeast(0) ?: 0
+
     init {
-        background = RippleDrawable(ColorStateList.valueOf(0x22000000), surface, null)
-        // minSdk 23: use the public platform View API, not restricted AppCompat APIs.
+        // The framework Button has no AppCompat background tint helper.
+        // An explicit opaque mask keeps ripple clipping independent of tint.
         backgroundTintList = null
+        val mask = GradientDrawable().apply {
+            cornerRadius = dp(12).toFloat()
+            setColor(Color.WHITE)
+        }
+        background = RippleDrawable(ColorStateList.valueOf(0x22000000), surface, mask)
+        stateListAnimator = null
+        elevation = 0f
         minWidth = 0
         minimumWidth = 0
         minHeight = 0
@@ -38,26 +55,35 @@ class NavigationTileButton @JvmOverloads constructor(
         gravity = android.view.Gravity.CENTER
         textSize = 16f
         setPadding(dp(8), dp(12), dp(8), dp(12))
-        compoundDrawablePadding = dp(8)
         setTextColor(if (activeTile) Color.WHITE else Color.rgb(34, 34, 34))
-        surface.setColor(if (activeTile) green else Color.rgb(234, 234, 234))
-        compoundDrawables.forEach { drawable ->
-            if (drawable != null) DrawableCompat.setTint(
-                drawable.mutate(), if (activeTile) Color.WHITE else Color.rgb(0, 133, 119)
-            )
-        }
+        tileIcon?.let { DrawableCompat.setTint(it, if (activeTile) Color.WHITE else Color.rgb(0, 133, 119)) }
+        setCompoundDrawables(null, null, null, null)
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-        if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.EXACTLY) {
-            val target = maxOf(measuredWidth, measuredHeight)
-            super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(
-                if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.AT_MOST)
-                    minOf(target, MeasureSpec.getSize(heightMeasureSpec)) else target,
-                MeasureSpec.EXACTLY
-            ))
+        // Measure the text alone; reserve space for the manually centered icon.
+        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+        val desired = maxOf(measuredWidth, measuredHeight + iconHeight + iconGap)
+        val height = resolveSize(desired, heightMeasureSpec)
+        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY))
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val icon = tileIcon
+        if (icon == null) {
+            super.onDraw(canvas)
+            return
         }
+        val textHeight = layout?.height ?: 0
+        val groupHeight = iconHeight + iconGap + textHeight
+        val top = (height - groupHeight) / 2
+        val left = (width - icon.intrinsicWidth) / 2
+        icon.setBounds(left, top, left + icon.intrinsicWidth, top + iconHeight)
+        icon.draw(canvas)
+        val save = canvas.save()
+        canvas.translate(0f, (iconHeight + iconGap) / 2f)
+        super.onDraw(canvas)
+        canvas.restoreToCount(save)
     }
 
     fun updatePulse(enabled: Boolean) {

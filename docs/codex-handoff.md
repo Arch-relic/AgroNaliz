@@ -2003,3 +2003,17 @@ UI polish API23 [run 40461144386](https://github.com/Arch-relic/AgroNaliz/action
 
 ### 29.11.2026 — исправление локального Lint PR #78
 Владелец запустил локальную сборку 2000012 на head 3fdd50a6b49f8d854c0a0c62beeeb40b6e0e773e: BUILD FAILED, :app:lintDebugTest, 2 ошибки RestrictedApi (обе в NavigationTileButton.kt:30, supportBackgroundTintList), 405 предупреждений, 3m21s, 51 задача (29 executed, 22 up-to-date). По полному grep отчёту обе ошибки одинаковые. Удалён прямой вызов ограниченного AppCompat API; после установки RippleDrawable используется публичный View.backgroundTintList (minSdk 23). Цвета, анимация, Room, backup, подпись и CI не изменены; lint не отключён и baseline не создан. Изменены только app/src/main/java/ru/fo6osik/workjournal/NavigationTileButton.kt и docs/codex-handoff.md, удалений нет. Новый коммит не проверен Android сборкой в чате. Повторить bash ~/agronaliz-sync.sh и ~/agronaliz-compile.sh 2000012 на телефоне, сверить SHA, затем подпись при успешной сборке. Draft PR #78 остаётся открытым, MAIN не меняется; изображения полей пока не реализованы.
+
+### 29.11.2026 — TEST 2000013: исправление навигации и склад
+На смартфоне TEST 2000012 установлена и открывается; пользователь показал отсутствие фона плиток и слишком большой промежуток между иконкой и текстом. База этапа 731012046448bbeb0beb041a86b5f6494b20975d. Заменён AppCompatButton на framework Button с явной заливкой и ripple mask; иконка и текст центрируются как группа, сохраняются Button-контракты, зелёный pulse и minSdk23. Возвращена FrameLayout-обёртка главного экрана. В «Рабочие записи» добавлен «Склад» с экраном-заготовкой без данных и ложных остатков; связь с уборкой отложена по согласованному плану. Файлы:
+- app/src/main/java/ru/fo6osik/workjournal/NavigationTileButton.kt
+- app/src/main/java/ru/fo6osik/workjournal/WorkRecordsActivity.kt
+- app/src/main/res/layout/activity_work_records.xml
+- app/src/main/res/layout/activity_main.xml
+- app/src/main/AndroidManifest.xml
+- app/src/main/res/drawable/nav_warehouse.xml
+- app/src/main/java/ru/fo6osik/workjournal/WarehouseActivity.kt
+- app/src/main/res/layout/activity_warehouse.xml
+- app/src/androidTest/java/ru/fo6osik/workjournal/NavigationGridUiTest.kt
+- docs/codex-handoff.md
+Удалений нет. Room, резервные копии, подпись, CI и MAIN на этом коммите не изменены. Проверки: прочитаны текущие исходники и тест, добавлены проверки цвета и перехода на склад; сборка и Android-тесты нового кода в чате не выполнены. Тот же Draft PR #78 https://github.com/Arch-relic/AgroNaliz/pull/78, base feature/harvest-day-delete, main 859a4494fb2ccfdf2324082f363e17fe6be10014. Изображения полей требуют следующего отдельного коммита и безопасной миграции, не считать реализованными здесь.

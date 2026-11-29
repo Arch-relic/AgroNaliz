@@ -26,5 +26,17 @@
             android:text="Сезонные работы"
             android:drawableTop="@drawable/nav_calendar" />
     </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="top" android:layout_marginBottom="12dp">
+        <ru.fo6osik.workjournal.NavigationTileButton
+            android:id="@+id/buttonWarehouse"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Склад"
+            android:drawableTop="@drawable/nav_warehouse" />
+        <Space android:layout_width="12dp" android:layout_height="1dp" />
+        <Space android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+    </LinearLayout>
 </LinearLayout>
 </ScrollView>
