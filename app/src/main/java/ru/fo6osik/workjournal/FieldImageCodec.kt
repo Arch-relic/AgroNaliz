@@ -21,7 +21,7 @@ import kotlin.math.roundToInt
 internal object FieldImageCodec {
     const val MAX_SIDE = 1024
     const val MAX_BYTES = 512 * 1024
-    const val BACKGROUND: Int = -14474461
+    val BACKGROUND: Int = Color.rgb(35, 35, 35)
     private const val MAX_INPUT_BYTES = 32L * 1024 * 1024
     private const val PREVIEW_SIDE = 2048
 

@@ -268,7 +268,8 @@ object DatabaseBackupManager {
                 )
             }
 			
-			validateBackupRows(
+			FieldImageBackup.read(tablesJson, backupDatabaseVersion)
+            validateBackupRows(
     database = database,
     tablesJson = tablesJson,
     tableNames = backupTables,
@@ -276,7 +277,6 @@ object DatabaseBackupManager {
 )
 
             HarvestBackupIntegrity.validate(tablesJson)
-            FieldImageBackup.read(tablesJson, backupDatabaseVersion)
 
             database.execSQL(
                 "PRAGMA foreign_keys = OFF"

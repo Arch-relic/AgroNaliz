@@ -31,7 +31,10 @@ class FieldImageTest {
         return try { FieldImageCodec.encodeSquare(bitmap, false) } finally { bitmap.recycle() }
     }
 
-    private fun db() = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+    private inline fun <T> withDb(block: (AppDatabase) -> T): T {
+        val database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        return try { block(database) } finally { database.close() }
+    }
     private fun read(uri: Uri) = context.contentResolver.openInputStream(uri)!!.bufferedReader().use { JSONObject(it.readText()) }
     private fun write(uri: Uri, json: JSONObject) =
         context.contentResolver.openOutputStream(uri, "wt")!!.bufferedWriter().use { it.write(json.toString()) }
@@ -83,7 +86,7 @@ class FieldImageTest {
     }
 
     @Test fun backupRestoreAndMergeRemapImageAndPreserveExisting() = runBlocking(Dispatchers.IO) {
-        db().use { source -> db().use { restored -> db().use { merged ->
+        withDb { source -> withDb { restored -> withDb { merged ->
             val id = source.fieldDao().insert(FieldEntity(name = "synthetic image", areaHa = null)).toInt()
             val jpeg = image(Color.GREEN)
             source.fieldImageDao().save(FieldImage(id, jpeg))
@@ -117,7 +120,7 @@ class FieldImageTest {
     }
 
     @Test fun invalidPhotoRejectsRestoreAndMergeBeforeWrites() = runBlocking(Dispatchers.IO) {
-        db().use { source -> db().use { target ->
+        withDb { source -> withDb { target ->
             val id = source.fieldDao().insert(FieldEntity(name = "synthetic image", areaHa = 10.0)).toInt()
             source.fieldImageDao().save(FieldImage(id, image(Color.GREEN)))
             val retained = target.fieldDao().insert(FieldEntity(name = "retained", areaHa = 2.0)).toInt()
