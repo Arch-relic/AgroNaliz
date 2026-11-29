@@ -12,7 +12,7 @@ import android.provider.Settings
 import android.util.AttributeSet
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
-import android.widget.Button
+import androidx.appcompat.widget.AppCompatButton
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import androidx.core.graphics.drawable.DrawableCompat
@@ -20,7 +20,7 @@ import androidx.core.graphics.drawable.DrawableCompat
 /** Two-column navigation tile; grows for large fonts instead of clipping its label. */
 class NavigationTileButton @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null
-) : Button(context, attrs) {
+) : AppCompatButton(context, attrs) {
     private fun dp(value: Int) = (value * resources.displayMetrics.density + 0.5f).toInt()
     private var pulse: ValueAnimator? = null
     private val activeTile get() = id == R.id.buttonContinueHarvest
@@ -37,14 +37,14 @@ class NavigationTileButton @JvmOverloads constructor(
     private val iconHeight get() = tileIcon?.intrinsicHeight?.coerceAtLeast(0) ?: 0
 
     init {
-        // The framework Button has no AppCompat background tint helper.
-        // An explicit opaque mask keeps ripple clipping independent of tint.
-        backgroundTintList = null
+        // Draw the tile surface ourselves, so AppCompat background tint cannot
+        // erase or recolor it. Keep the standard button interaction via a foreground ripple.
+        background = null
         val mask = GradientDrawable().apply {
             cornerRadius = dp(12).toFloat()
             setColor(Color.WHITE)
         }
-        background = RippleDrawable(ColorStateList.valueOf(0x22000000), surface, mask)
+        foreground = RippleDrawable(ColorStateList.valueOf(0x22000000), null, mask)
         stateListAnimator = null
         elevation = 0f
         minWidth = 0
@@ -68,7 +68,13 @@ class NavigationTileButton @JvmOverloads constructor(
         super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY))
     }
 
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        surface.setBounds(0, 0, w, h)
+    }
+
     override fun onDraw(canvas: Canvas) {
+        surface.draw(canvas)
         val icon = tileIcon
         if (icon == null) {
             super.onDraw(canvas)
@@ -107,6 +113,7 @@ class NavigationTileButton @JvmOverloads constructor(
                     else -> 0f
                 }
                 surface.setColor(colors.evaluate(easing.getInterpolation(progress.coerceIn(0f, 1f)), green, brightGreen) as Int)
+                invalidate()
             }
             start()
         }
@@ -119,7 +126,10 @@ class NavigationTileButton @JvmOverloads constructor(
     private fun stopPulse() {
         pulse?.cancel()
         pulse = null
-        if (activeTile) surface.setColor(green)
+        if (activeTile) {
+            surface.setColor(green)
+            invalidate()
+        }
     }
 
     override fun onDetachedFromWindow() {

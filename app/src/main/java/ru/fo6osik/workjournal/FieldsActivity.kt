@@ -13,6 +13,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.AppCompatImageView
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import android.content.Intent
@@ -449,7 +450,7 @@ class FieldsActivity : AppCompatActivity() {
         }
     }
 
-    private class SquareFieldImageView(context: android.content.Context) : ImageView(context) {
+    private class SquareFieldImageView(context: android.content.Context) : AppCompatImageView(context) {
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             val side = MeasureSpec.getSize(widthMeasureSpec)
             val exact = MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY)
