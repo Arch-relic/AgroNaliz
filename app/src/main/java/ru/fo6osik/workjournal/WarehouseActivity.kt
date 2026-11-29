@@ -141,8 +141,11 @@ class WarehouseActivity : AppCompatActivity() {
                 scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
                 setPadding(dp(1), dp(1), dp(1), dp(1))
             }
-            // Use at most 22dp per icon, shrink together if five labels are selected.
-            marks.addView(mark, LinearLayout.LayoutParams(0, dp(22), 1f))
+            // Keep the first icon next to the title, rather than centering it in an empty third.
+            val cardWidth = if (wide) container.width else (container.width - dp(12)) / 2
+            val markWidth = if (wide) (cardWidth - dp(24)) / 3 else cardWidth - dp(24)
+            val size = minOf(dp(22), (markWidth / selected.size).coerceAtLeast(1))
+            marks.addView(mark, LinearLayout.LayoutParams(size, dp(22)))
         }
         card.addView(View(this), LinearLayout.LayoutParams(-1, dp(4)))
         return card
