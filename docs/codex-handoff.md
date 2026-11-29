@@ -2017,3 +2017,23 @@ UI polish API23 [run 40461144386](https://github.com/Arch-relic/AgroNaliz/action
 - app/src/androidTest/java/ru/fo6osik/workjournal/NavigationGridUiTest.kt
 - docs/codex-handoff.md
 Удалений нет. Room, резервные копии, подпись, CI и MAIN на этом коммите не изменены. Проверки: прочитаны текущие исходники и тест, добавлены проверки цвета и перехода на склад; сборка и Android-тесты нового кода в чате не выполнены. Тот же Draft PR #78 https://github.com/Arch-relic/AgroNaliz/pull/78, base feature/harvest-day-delete, main 859a4494fb2ccfdf2324082f363e17fe6be10014. Изображения полей требуют следующего отдельного коммита и безопасной миграции, не считать реализованными здесь.
+
+### 29.11.2026 — TEST 2000013: фото полей, Room25
+Задача: завершить согласованные дополнения по карточкам полей. Общую команду владельца на внесение всех изменений трактуем как согласование добавочной миграции в TEST, не production. Опорный коммит UI/склада 8f68b4131a5418a87f6a6a747f86036ebc4b9fc5, main 859a4494fb2ccfdf2324082f363e17fe6be10014, Draft PR #78 https://github.com/Arch-relic/AgroNaliz/pull/78. Добавлена отдельная таблица field_images(fieldId PK/FK→fields ON DELETE CASCADE, jpeg BLOB NOT NULL); MIGRATION_24_25 только CREATE TABLE, сохранены 1→24, без destructive fallback. Изображение хранится в Room, одно на поле, JPEG 1:1 до 1024px, <=512KiB, вход до 32MiB, ориентация EXIF. Выбор через системную галерею, без долговременного URI; предпросмотр вписать (по умолчанию) или центральное кадрирование; кнопка плюс/карандаш в заголовке, меню замены/удаления фото и удаления поля, полноэкранный просмотр. Архив поля сохраняет снимок, фактическое удаление каскадное. Полная копия JSON formatVersion1 содержит новую таблицу автоматически; старые 18..24 восстанавливаются без фото; merge 16,18..25 сохраняет старую логику сопоставления по имени и фото локального поля, фото импортируются только у вновь вставленных полей с remap ID. У существующих совпадающих по имени полей снимок не подменяется, даже если его нет — это осознанная защита от ошибочного сопоставления. Валидация JPEG/размеров/дубликатов/FK до записи, импорт транзакционный. Полное восстановление старой копии не содержит изображений, старые APK не могут читать Room25. Исправлено чтение nullable areaHa при импорте новых полей. Политика MAIN/CI, ключи, applicationId, versionName не изменены. Файлы:
+- app/src/main/java/ru/fo6osik/workjournal/AppDatabase.kt
+- app/src/main/java/ru/fo6osik/workjournal/DatabaseProvider.kt
+- app/src/main/java/ru/fo6osik/workjournal/HarvestBackupCompatibility.kt
+- app/src/main/java/ru/fo6osik/workjournal/FieldImage.kt
+- app/src/main/java/ru/fo6osik/workjournal/FieldImageCodec.kt
+- app/src/main/java/ru/fo6osik/workjournal/FieldImageBackup.kt
+- app/src/main/java/ru/fo6osik/workjournal/DatabaseBackupManager.kt
+- app/src/main/java/ru/fo6osik/workjournal/DataImportManager.kt
+- app/src/main/res/drawable/ic_field_add_image.xml
+- app/src/main/res/drawable/ic_field_edit.xml
+- app/src/main/java/ru/fo6osik/workjournal/FieldsActivity.kt
+- app/src/test/java/ru/fo6osik/workjournal/HarvestSliderRulesTest.kt
+- app/src/androidTest/java/ru/fo6osik/workjournal/HarvestFullBackup108Test.kt
+- app/src/androidTest/java/ru/fo6osik/workjournal/AppVersionUiTest.kt
+- app/src/androidTest/java/ru/fo6osik/workjournal/FieldImageTest.kt
+- docs/codex-handoff.md
+Удалённых файлов нет. Добавлены 4 целевых инструментальных сценария: квадрат/валидация, синтетическая миграция 24→25/каскад, restore/merge/remap/idempotence/legacy24, отказ при неверной связи. Существующие unit/backup/UI версии обновлены для нового случая там, где непосредственно затронуты. Проверки Android/JVM/Lint/сборка в текущей среде НЕ запущены; нет Android SDK/Gradle. Исторические аудиты Room24 и release gate не переписывались и не являются допуском Room25; их потребуется адаптировать и повторить перед MAIN. Перед обновлением TEST сделать резервную копию 24 и проверить её сохранность; не удалять приложение и не откатывать на APK Room24 поверх новой БД. Локальная сборка code 2000013 после синхронизации. MAIN не выпускать до независимой миграционной проверки на фактической предыдущей APK, проверки восстановления/импорта и отдельного разрешения владельца.

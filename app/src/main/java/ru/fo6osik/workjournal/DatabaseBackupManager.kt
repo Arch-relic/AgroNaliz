@@ -256,9 +256,11 @@ object DatabaseBackupManager {
              * Это защищает от частичного или неправильного
              * восстановления.
              */
+            val expectedTables = if (database.version >= 25 && backupDatabaseVersion < 25)
+                currentTables - "field_images" else currentTables
             if (
-                currentTables != backupTables && !(database.version>=22 && backupDatabaseVersion<22 &&
-                    backupTables==currentTables-setOf("harvest_fuel_days","harvest_refuelings"))
+                expectedTables != backupTables && !(database.version>=22 && backupDatabaseVersion<22 &&
+                    backupTables==expectedTables-setOf("harvest_fuel_days","harvest_refuelings"))
             ) {
                 error(
                     "Структура резервной копии " +
@@ -274,6 +276,7 @@ object DatabaseBackupManager {
 )
 
             HarvestBackupIntegrity.validate(tablesJson)
+            FieldImageBackup.read(tablesJson, backupDatabaseVersion)
 
             database.execSQL(
                 "PRAGMA foreign_keys = OFF"
@@ -298,7 +301,8 @@ object DatabaseBackupManager {
                 /*
                  * Затем восстанавливаем таблицы.
                  */
-                for (tableName in backupTables) {
+                // Photos must be inserted after their owning fields.
+                for (tableName in backupTables.sortedBy { if (it == "field_images") 1 else 0 }) {
 
                     validateTableName(tableName)
 

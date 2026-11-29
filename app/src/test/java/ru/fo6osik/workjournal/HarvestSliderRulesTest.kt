@@ -46,6 +46,8 @@ class HarvestSliderRulesTest {
     }
     @Test fun compatibilityExtendsOnlyDocumentedAdditiveColumn() {
         for(v in 18..24) assertTrue(HarvestBackupCompatibility.accepts(24,v))
+        for(v in 18..25) assertTrue(HarvestBackupCompatibility.accepts(25,v))
+        assertFalse(HarvestBackupCompatibility.accepts(25,17)); assertFalse(HarvestBackupCompatibility.accepts(25,26))
         assertFalse(HarvestBackupCompatibility.accepts(24,17));assertFalse(HarvestBackupCompatibility.accepts(24,25))
         assertEquals(setOf("reminderStepMinutes"),HarvestBackupCompatibility.allowedMissingColumns(24,23,"harvest_days"))
         assertTrue(HarvestBackupCompatibility.allowedMissingColumns(24,24,"harvest_days").isEmpty())
