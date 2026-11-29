@@ -1,38 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true">
 <LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="24dp">
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:text="Рабочие записи"
-        android:textSize="28sp"
-        android:textStyle="bold"
-        android:paddingBottom="24dp" />
-
-    <Button
-        android:id="@+id/buttonEventJournal"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Журнал событий" />
-
-    <Button
-        android:id="@+id/buttonSeasonWorks"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="Сезонные работы" />
-
-    <Button
-        android:id="@+id/buttonHarvest"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="Уборка урожая" />
-
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:padding="16dp">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center" android:text="Рабочие записи" android:textSize="28sp"
+        android:textStyle="bold" android:paddingBottom="24dp" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="top" android:layout_marginBottom="12dp">
+        <ru.fo6osik.workjournal.NavigationTileButton
+            android:id="@+id/buttonEventJournal"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Журнал событий"
+            android:drawableTop="@drawable/nav_journal" />
+        <Space android:layout_width="12dp" android:layout_height="1dp" />
+        <ru.fo6osik.workjournal.NavigationTileButton
+            android:id="@+id/buttonSeasonWorks"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Сезонные работы"
+            android:drawableTop="@drawable/nav_calendar" />
+    </LinearLayout>
 </LinearLayout>
+</ScrollView>

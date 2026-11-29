@@ -1,38 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
-
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="24dp">
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Список техники"
-        android:textSize="28sp"
-        android:textStyle="bold"
-        android:gravity="center"
-        android:paddingBottom="32dp" />
-
-    <Button
-        android:id="@+id/buttonTractors"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Тракторы и автомобили" />
-
-    <Button
-        android:id="@+id/buttonImplements"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Агрегаты"
-        android:layout_marginTop="16dp" />
-
-    <Button
-        android:id="@+id/buttonMaintenance"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="ТО и ремонты"
-        android:layout_marginTop="16dp" />
-
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true">
+<LinearLayout
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:padding="16dp">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center" android:text="Список техники" android:textSize="28sp"
+        android:textStyle="bold" android:paddingBottom="24dp" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="top" android:layout_marginBottom="12dp">
+        <ru.fo6osik.workjournal.NavigationTileButton
+            android:id="@+id/buttonTractors"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Тракторы и автомобили"
+            android:drawableTop="@drawable/nav_tractor" />
+        <Space android:layout_width="12dp" android:layout_height="1dp" />
+        <ru.fo6osik.workjournal.NavigationTileButton
+            android:id="@+id/buttonImplements"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Агрегаты"
+            android:drawableTop="@drawable/nav_gear" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="top" android:layout_marginBottom="12dp">
+        <ru.fo6osik.workjournal.NavigationTileButton
+            android:id="@+id/buttonMaintenance"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="ТО и ремонты"
+            android:drawableTop="@drawable/nav_wrench" />
+        <Space android:layout_width="12dp" android:layout_height="1dp" />
+        <Space android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+    </LinearLayout>
 </LinearLayout>
+</ScrollView>

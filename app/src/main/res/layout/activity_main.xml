@@ -1,77 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
-
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:fitsSystemWindows="true">
-<ScrollView
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:fillViewport="true"
-    android:id="@+id/mainScroll">
-<LinearLayout
-    android:id="@+id/mainContent"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="24dp">
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/app_name"
-        android:textSize="28sp"
-        android:textStyle="bold"
-        android:gravity="center"
-        android:paddingBottom="32dp" />
-
-    <Button
-        android:id="@+id/buttonMachines"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Список техники" />
-
-    <Button
-        android:id="@+id/buttonFields"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Список полей"
-        android:layout_marginTop="16dp" />
-
-    <Button
-        android:id="@+id/buttonWorkNotes"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Рабочие записи"
-        android:layout_marginTop="16dp" />
-		
-		<Space
-    android:layout_width="match_parent"
-    android:layout_height="56dp" />
-		
-		<Button
-    android:id="@+id/buttonOptions"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="16dp"
-    android:text="Опции" />
-
-    <Space
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
-
-    <Button
-        android:id="@+id/buttonContinueHarvest"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="96dp"
-        android:layout_marginTop="20dp"
-        android:gravity="center"
-        android:text="ПРОДОЛЖИТЬ УБОРКУ"
-        android:textStyle="bold"
-        android:visibility="gone" />
-
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:id="@+id/mainScroll" android:fitsSystemWindows="true">
+<LinearLayout android:id="@+id/mainContent"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:padding="16dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="top" android:layout_marginBottom="12dp">
+        <ru.fo6osik.workjournal.NavigationTileButton
+            android:id="@+id/buttonMachines"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Список техники"
+            android:drawableTop="@drawable/nav_tractor" />
+        <Space android:layout_width="12dp" android:layout_height="1dp" />
+        <ru.fo6osik.workjournal.NavigationTileButton
+            android:id="@+id/buttonFields"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Список полей"
+            android:drawableTop="@drawable/nav_map" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="top" android:layout_marginBottom="12dp">
+        <ru.fo6osik.workjournal.NavigationTileButton
+            android:id="@+id/buttonWorkNotes"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Рабочие записи"
+            android:drawableTop="@drawable/nav_journal" />
+        <Space android:layout_width="12dp" android:layout_height="1dp" />
+        <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+            <ru.fo6osik.workjournal.NavigationTileButton
+                android:id="@+id/buttonContinueHarvest"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Продолжить уборку" android:drawableTop="@drawable/nav_wheat"
+                android:visibility="gone" />
+        </FrameLayout>
+    </LinearLayout>
+    <Space android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+    <Button android:id="@+id/buttonOptions" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:minHeight="96dp"
+        android:layout_marginTop="12dp" android:text="Опции" />
 </LinearLayout>
 </ScrollView>
-</FrameLayout>

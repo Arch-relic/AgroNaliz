@@ -15,6 +15,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         quickAccessGeneration++
+        findViewById<NavigationTileButton>(R.id.buttonContinueHarvest).updatePulse(false)
         super.onPause()
     }
 
@@ -29,6 +30,7 @@ class MainActivity : AppCompatActivity() {
                     if (generation != quickAccessGeneration || isFinishing || isDestroyed) return@runOnUiThread
                     button.visibility = if (campaigns.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
                     button.isEnabled = true
+                    (button as NavigationTileButton).updatePulse(campaigns.isNotEmpty())
                     if (open && campaigns.size == 1) openHarvest(campaigns.single().id)
                     else if (open && campaigns.size > 1) androidx.appcompat.app.AlertDialog.Builder(this)
                         .setTitle("Выберите уборочную кампанию")

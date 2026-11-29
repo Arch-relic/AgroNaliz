@@ -1972,3 +1972,29 @@ UI polish API23 [run 40461144386](https://github.com/Arch-relic/AgroNaliz/action
 - docs/codex-handoff.md: отчёт. Room24, версии приложения, подпись, данные, зависимости, CI и MAIN неизменны. Baseline/подавление ошибок не добавлены. Созданных/удалённых файлов нет.
 
 После этого коммита локально повторить Unit/Lint (можно offline при наличии кеша) и собрать TEST только после успешного результата. На момент публикации новый head не проверен сборкой; локальные проверки на телефоне выполнены на предыдущем SHA. Инструментальные тесты удаления и проверка установки остаются впереди. Сборка локальная, GitHub хранит исходники; удаление/ослабление действующих CI gate отдельно не производилось. PR #77 https://github.com/Arch-relic/AgroNaliz/pull/77 остаётся Draft.
+
+
+## 29.11.2026 — навигационная сетка перед MAIN 1.0.11
+Ветка feature/navigation-grid, основана на проверенной владельцем TEST 1.0.10 / code 2000011 (d4c6d55e95bfefc1a44d3a09eefe5a8264dc3602), main 859a4494fb2ccfdf2324082f363e17fe6be10014. PR #77 сохранён. Новые исходники подготовлены для локальной TEST 2000012, не для выпуска MAIN. Кодовый SHA и PR уточнить после публикации; новый код ещё не проверен сборкой.
+Главный экран, техника, рабочие записи, сезонное меню — две колонки; опции внизу, minHeight 96dp; дубликат заголовка главной удалён. Уборочная перенесена в сезонное меню; старый SeasonWorksActivity сохранён как «Полевые работы». Быстрый переход при активной кампании зелёный, 1+1+3 секунды, остановка при onPause и detach, учитывает отключённые системные анимации. Цвета немного темнее макета для читаемости белого текста. Размеры плиток растут при большом шрифте.
+Файлы:
+- app/src/main/res/layout/activity_main.xml
+- app/src/main/res/layout/activity_work_records.xml
+- app/src/main/res/layout/activity_machines.xml
+- app/src/main/res/layout/activity_season_menu.xml
+- app/src/main/res/layout/activity_season_works.xml
+- app/src/main/java/ru/fo6osik/workjournal/WorkRecordsActivity.kt
+- app/src/main/java/ru/fo6osik/workjournal/SeasonMenuActivity.kt
+- app/src/main/AndroidManifest.xml
+- app/src/main/java/ru/fo6osik/workjournal/NavigationTileButton.kt
+- app/src/main/java/ru/fo6osik/workjournal/MainActivity.kt
+- app/src/main/res/drawable/nav_tractor.xml
+- app/src/main/res/drawable/nav_map.xml
+- app/src/main/res/drawable/nav_journal.xml
+- app/src/main/res/drawable/nav_calendar.xml
+- app/src/main/res/drawable/nav_wheat.xml
+- app/src/main/res/drawable/nav_gear.xml
+- app/src/main/res/drawable/nav_wrench.xml
+- docs/codex-handoff.md
+Удалённых файлов нет. Room 24, ключи, CI, backup, версия исходников не изменены. Изображения полей НЕ реализованы: требуется безопасное хранение с привязкой к записи и совместимостью полного восстановления/слияния (возможна Room25; отдельная проверка миграций, импорта и политики MAIN). Хранение просто по ID вне БД недопустимо из-за переназначения ID. 
+Проверки: исходные Activity/layout/manifest, FieldEntity, FieldDao, экспорт BLOB и импорт fields изучены. Облачная Android среда не доступна в данном чате. Android сборка, Unit, Lint, инструментальные проверки нового кода НЕ выполнены. Владелец: локально bash ~/agronaliz-sync.sh и ~/agronaliz-compile.sh 2000012 после переключения ветки, затем подпись обычным скриптом. Проверить все маршруты, Back, отсутствие/наличие активной уборки, паузу 3 секунды, остановку анимации в фоне, большие шрифты/узкие экраны. Не объединять до проверки и отдельного разрешения. 
