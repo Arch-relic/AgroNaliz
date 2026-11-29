@@ -13,14 +13,31 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.AppCompatImageView
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import android.content.Intent
+import android.app.Activity
+import android.app.Dialog
+import android.graphics.Bitmap
+import android.net.Uri
+import android.widget.ImageButton
+import android.widget.ImageView
+import android.widget.PopupMenu
+import android.widget.RadioButton
+import android.widget.RadioGroup
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
 
 class FieldsActivity : AppCompatActivity() {
 
     private lateinit var fieldsContainer: LinearLayout
     private lateinit var textEmptyFields: TextView
+    private val imageDao by lazy { database.fieldImageDao() }
+    private var pendingImageFieldId = 0
+    private var loadGeneration = 0
+    private companion object { const val PICK_IMAGE = 4101 }
 
     private val database by lazy {
         DatabaseProvider.getDatabase(
@@ -36,6 +53,7 @@ class FieldsActivity : AppCompatActivity() {
         savedInstanceState: Bundle?
     ) {
         super.onCreate(savedInstanceState)
+        pendingImageFieldId = savedInstanceState?.getInt("pendingImageFieldId") ?: 0
 
         setContentView(
             R.layout.activity_fields
@@ -65,13 +83,19 @@ class FieldsActivity : AppCompatActivity() {
         loadFields()
     }
 
-    private fun loadFields() {
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("pendingImageFieldId", pendingImageFieldId)
+        super.onSaveInstanceState(outState)
+    }
 
+    private fun loadFields() {
+        val generation = ++loadGeneration
         lifecycleScope.launch {
 
             val fields =
                 fieldDao.getActiveFields()
-
+            val withImages = imageDao.fieldIds().toSet()
+            if (generation != loadGeneration) return@launch
             fieldsContainer.removeAllViews()
 
             textEmptyFields.visibility =
@@ -82,13 +106,14 @@ class FieldsActivity : AppCompatActivity() {
                 }
 
             fields.forEach { field ->
-                addFieldCard(field)
+                addFieldCard(field, field.id in withImages)
             }
         }
     }
 
     private fun addFieldCard(
-        field: FieldEntity
+        field: FieldEntity,
+        hasImage: Boolean
     ) {
 
         val density =
@@ -150,7 +175,20 @@ class FieldsActivity : AppCompatActivity() {
                 )
             }
 
-        card.addView(title)
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        if (!hasImage) {
+            header.addView(fieldAction(R.drawable.ic_field_add_image, "Добавить изображение") {
+                pickImage(field)
+            }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        }
+        val edit = fieldAction(R.drawable.ic_field_edit, "Изменить поле") { }
+        edit.setOnClickListener { showFieldMenu(edit, field, hasImage) }
+        header.addView(edit, LinearLayout.LayoutParams(dp(48), dp(48)))
+        card.addView(header)
 
         field.areaHa?.let { area ->
 
@@ -209,30 +247,27 @@ class FieldsActivity : AppCompatActivity() {
             )
         }
 
-        val deleteButton =
-            Button(this).apply {
-
-                text =
-                    "Удалить поле"
-
-                setOnClickListener {
-                    showDeleteFieldDialog(
-                        field
-                    )
+        if (hasImage) {
+            val photo = SquareFieldImageView(this).apply {
+                contentDescription = "Изображение поля ${field.name}"
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(8).toFloat()
+                    setColor(FieldImageCodec.BACKGROUND)
                 }
+                clipToOutline = true
+                setOnClickListener { openFieldImage(field) }
             }
-
-        card.addView(
-            deleteButton,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-
-                topMargin =
-                    (10 * density).toInt()
+            card.addView(photo, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(10) })
+            lifecycleScope.launch {
+                val bytes = imageDao.get(field.id) ?: return@launch
+                val bitmap = withContext(Dispatchers.Default) { FieldImageCodec.decodeStored(bytes, true) }
+                if (card.parent != null) photo.setImageBitmap(bitmap)
+                else bitmap?.recycle()
             }
-        )
+        }
 
         card.setOnClickListener {
 
@@ -266,6 +301,161 @@ class FieldsActivity : AppCompatActivity() {
                     (12 * density).toInt()
             }
         )
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
+
+    private fun fieldAction(resource: Int, label: String, action: () -> Unit): ImageButton =
+        ImageButton(this).apply {
+            setImageResource(resource)
+            contentDescription = label
+            val style = android.util.TypedValue()
+            if (theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, style, true))
+                setBackgroundResource(style.resourceId)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setOnClickListener { action() }
+        }
+
+    private fun showFieldMenu(anchor: View, field: FieldEntity, hasImage: Boolean) {
+        PopupMenu(this, anchor).apply {
+            if (hasImage) {
+                menu.add(0, 1, 0, "Заменить изображение")
+                menu.add(0, 2, 1, "Удалить изображение")
+            }
+            val delete = android.text.SpannableString("Удалить поле").apply {
+                setSpan(android.text.style.ForegroundColorSpan(Color.rgb(183, 28, 28)), 0, length,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            menu.add(0, 3, 2, delete)
+            setOnMenuItemClickListener { item ->
+                when (item.itemId) {
+                    1 -> pickImage(field)
+                    2 -> AlertDialog.Builder(this@FieldsActivity)
+                        .setTitle("Удалить изображение?")
+                        .setMessage("Запись о поле сохранится.")
+                        .setNegativeButton("Отмена", null)
+                        .setPositiveButton("Удалить") { _, _ ->
+                            lifecycleScope.launch { imageDao.delete(field.id); loadFields() }
+                        }.show()
+                    3 -> showDeleteFieldDialog(field)
+                }
+                true
+            }
+            show()
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun pickImage(field: FieldEntity) {
+        pendingImageFieldId = field.id
+        try {
+            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "image/*"
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }, PICK_IMAGE)
+        } catch (_: android.content.ActivityNotFoundException) {
+            pendingImageFieldId = 0
+            Toast.makeText(this, "Не найдено приложение для выбора изображения", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != PICK_IMAGE) return
+        val fieldId = pendingImageFieldId
+        pendingImageFieldId = 0
+        val uri: Uri = data?.data ?: return
+        if (resultCode != Activity.RESULT_OK || fieldId <= 0) return
+        lifecycleScope.launch {
+            try {
+                val field = fieldDao.getById(fieldId) ?: return@launch
+                if (!field.isActive) return@launch
+                val bitmap = withContext(Dispatchers.IO) { FieldImageCodec.decodeSelection(this@FieldsActivity, uri) }
+                if (!isFinishing && !isDestroyed) showImagePreview(field, bitmap)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Toast.makeText(this@FieldsActivity, e.message ?: "Не удалось открыть изображение", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun showImagePreview(field: FieldEntity, bitmap: Bitmap) {
+        val preview = ImageView(this).apply {
+            setImageBitmap(bitmap)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setBackgroundColor(FieldImageCodec.BACKGROUND)
+            contentDescription = "Предпросмотр изображения"
+        }
+        val fit = RadioButton(this).apply { id = View.generateViewId(); text = "Вписать целиком" }
+        val crop = RadioButton(this).apply { id = View.generateViewId(); text = "Кадрировать по центру" }
+        val mode = RadioGroup(this).apply {
+            orientation = RadioGroup.VERTICAL
+            addView(fit); addView(crop); check(fit.id)
+            setOnCheckedChangeListener { _, selected ->
+                preview.scaleType = if (selected == crop.id) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.FIT_CENTER
+            }
+        }
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(8), dp(16), 0)
+            val side = minOf(dp(240), (resources.displayMetrics.widthPixels - dp(80)).coerceAtLeast(dp(80)))
+            addView(preview, LinearLayout.LayoutParams(side, side).apply { gravity = Gravity.CENTER_HORIZONTAL })
+            addView(mode)
+        }
+        val scroll = android.widget.ScrollView(this).apply { addView(body) }
+        AlertDialog.Builder(this)
+            .setTitle("Изображение поля")
+            .setView(scroll)
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Сохранить") { _, _ ->
+                val cropSelected = mode.checkedRadioButtonId == crop.id
+                lifecycleScope.launch {
+                    try {
+                        val bytes = withContext(Dispatchers.Default) { FieldImageCodec.encodeSquare(bitmap, cropSelected) }
+                        // Foreign key prevents attaching a photo to a deleted field.
+                        val current = fieldDao.getById(field.id)
+                        require(current != null && current.isActive) { "Поле больше недоступно" }
+                        imageDao.save(FieldImage(field.id, bytes))
+                        loadFields()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Toast.makeText(this@FieldsActivity, e.message ?: "Не удалось сохранить изображение", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }.show()
+    }
+
+    private fun openFieldImage(field: FieldEntity) {
+        lifecycleScope.launch {
+            val bytes = imageDao.get(field.id) ?: return@launch
+            val bitmap = withContext(Dispatchers.Default) { FieldImageCodec.decodeStored(bytes, false) } ?: return@launch
+            if (isFinishing || isDestroyed) { bitmap.recycle(); return@launch }
+            val dialog = Dialog(this@FieldsActivity, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+            val photo = ImageView(this@FieldsActivity).apply {
+                setImageBitmap(bitmap)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setBackgroundColor(Color.BLACK)
+                contentDescription = "Изображение поля ${field.name}. Нажмите для закрытия."
+                setOnClickListener { dialog.dismiss() }
+            }
+            dialog.setContentView(photo)
+            dialog.show()
+            dialog.window?.setLayout(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT)
+            dialog.setOnDismissListener { photo.setImageDrawable(null); bitmap.recycle() }
+        }
+    }
+
+    private class SquareFieldImageView(context: android.content.Context) : AppCompatImageView(context) {
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val side = MeasureSpec.getSize(widthMeasureSpec)
+            val exact = MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY)
+            super.onMeasure(exact, exact)
+        }
     }
 
     private fun showFieldDialog(

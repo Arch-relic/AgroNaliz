@@ -1972,3 +1972,106 @@ UI polish API23 [run 40461144386](https://github.com/Arch-relic/AgroNaliz/action
 - docs/codex-handoff.md: отчёт. Room24, версии приложения, подпись, данные, зависимости, CI и MAIN неизменны. Baseline/подавление ошибок не добавлены. Созданных/удалённых файлов нет.
 
 После этого коммита локально повторить Unit/Lint (можно offline при наличии кеша) и собрать TEST только после успешного результата. На момент публикации новый head не проверен сборкой; локальные проверки на телефоне выполнены на предыдущем SHA. Инструментальные тесты удаления и проверка установки остаются впереди. Сборка локальная, GitHub хранит исходники; удаление/ослабление действующих CI gate отдельно не производилось. PR #77 https://github.com/Arch-relic/AgroNaliz/pull/77 остаётся Draft.
+
+
+## 29.11.2026 — навигационная сетка перед MAIN 1.0.11
+Ветка feature/navigation-grid, основана на проверенной владельцем TEST 1.0.10 / code 2000011 (d4c6d55e95bfefc1a44d3a09eefe5a8264dc3602), main 859a4494fb2ccfdf2324082f363e17fe6be10014. PR #77 сохранён. Новые исходники подготовлены для локальной TEST 2000012, не для выпуска MAIN. Кодовый SHA и PR уточнить после публикации; новый код ещё не проверен сборкой.
+Главный экран, техника, рабочие записи, сезонное меню — две колонки; опции внизу, minHeight 96dp; дубликат заголовка главной удалён. Уборочная перенесена в сезонное меню; старый SeasonWorksActivity сохранён как «Полевые работы». Быстрый переход при активной кампании зелёный, 1+1+3 секунды, остановка при onPause и detach, учитывает отключённые системные анимации. Цвета немного темнее макета для читаемости белого текста. Размеры плиток растут при большом шрифте.
+Файлы:
+- app/src/main/res/layout/activity_main.xml
+- app/src/main/res/layout/activity_work_records.xml
+- app/src/main/res/layout/activity_machines.xml
+- app/src/main/res/layout/activity_season_menu.xml
+- app/src/main/res/layout/activity_season_works.xml
+- app/src/main/java/ru/fo6osik/workjournal/WorkRecordsActivity.kt
+- app/src/main/java/ru/fo6osik/workjournal/SeasonMenuActivity.kt
+- app/src/main/AndroidManifest.xml
+- app/src/main/java/ru/fo6osik/workjournal/NavigationTileButton.kt
+- app/src/main/java/ru/fo6osik/workjournal/MainActivity.kt
+- app/src/main/res/drawable/nav_tractor.xml
+- app/src/main/res/drawable/nav_map.xml
+- app/src/main/res/drawable/nav_journal.xml
+- app/src/main/res/drawable/nav_calendar.xml
+- app/src/main/res/drawable/nav_wheat.xml
+- app/src/main/res/drawable/nav_gear.xml
+- app/src/main/res/drawable/nav_wrench.xml
+- docs/codex-handoff.md
+Удалённых файлов нет. Room 24, ключи, CI, backup, версия исходников не изменены. Изображения полей НЕ реализованы: требуется безопасное хранение с привязкой к записи и совместимостью полного восстановления/слияния (возможна Room25; отдельная проверка миграций, импорта и политики MAIN). Хранение просто по ID вне БД недопустимо из-за переназначения ID. 
+Проверки: исходные Activity/layout/manifest, FieldEntity, FieldDao, экспорт BLOB и импорт fields изучены. Облачная Android среда не доступна в данном чате. Android сборка, Unit, Lint, инструментальные проверки нового кода НЕ выполнены. Владелец: локально bash ~/agronaliz-sync.sh и ~/agronaliz-compile.sh 2000012 после переключения ветки, затем подпись обычным скриптом. Проверить все маршруты, Back, отсутствие/наличие активной уборки, паузу 3 секунды, остановку анимации в фоне, большие шрифты/узкие экраны. Не объединять до проверки и отдельного разрешения. 
+
+Публикация: Draft PR #78 https://github.com/Arch-relic/AgroNaliz/pull/78 (base feature/harvest-day-delete, head feature/navigation-grid). Кодовый коммит 8a04fae54d5756e8ff74933cde81cc7b5263a8cb; 18 файлов сверены compare API. Следующий коммит добавляет app/src/androidTest/java/ru/fo6osik/workjournal/NavigationGridUiTest.kt (3 read-only UI сценария на отдельном TEST-эмуляторе) и этот отчёт. Удалений нет. Тесты не запущены, CI runner не менялся. В данной среде отсутствуют /workspace/agronaliz-env.sh, Android SDK и gradle. Ручная проверка и Unit/Lint/assemble — на смартфоне владельца. Фото требует отдельной согласованной миграции Room 24→25 и проверки полного восстановления и импорта с remap fieldId; без неё не реализовано. MAIN и release gate не изменены.
+
+### 29.11.2026 — исправление локального Lint PR #78
+Владелец запустил локальную сборку 2000012 на head 3fdd50a6b49f8d854c0a0c62beeeb40b6e0e773e: BUILD FAILED, :app:lintDebugTest, 2 ошибки RestrictedApi (обе в NavigationTileButton.kt:30, supportBackgroundTintList), 405 предупреждений, 3m21s, 51 задача (29 executed, 22 up-to-date). По полному grep отчёту обе ошибки одинаковые. Удалён прямой вызов ограниченного AppCompat API; после установки RippleDrawable используется публичный View.backgroundTintList (minSdk 23). Цвета, анимация, Room, backup, подпись и CI не изменены; lint не отключён и baseline не создан. Изменены только app/src/main/java/ru/fo6osik/workjournal/NavigationTileButton.kt и docs/codex-handoff.md, удалений нет. Новый коммит не проверен Android сборкой в чате. Повторить bash ~/agronaliz-sync.sh и ~/agronaliz-compile.sh 2000012 на телефоне, сверить SHA, затем подпись при успешной сборке. Draft PR #78 остаётся открытым, MAIN не меняется; изображения полей пока не реализованы.
+
+### 29.11.2026 — TEST 2000013: исправление навигации и склад
+На смартфоне TEST 2000012 установлена и открывается; пользователь показал отсутствие фона плиток и слишком большой промежуток между иконкой и текстом. База этапа 731012046448bbeb0beb041a86b5f6494b20975d. Заменён AppCompatButton на framework Button с явной заливкой и ripple mask; иконка и текст центрируются как группа, сохраняются Button-контракты, зелёный pulse и minSdk23. Возвращена FrameLayout-обёртка главного экрана. В «Рабочие записи» добавлен «Склад» с экраном-заготовкой без данных и ложных остатков; связь с уборкой отложена по согласованному плану. Файлы:
+- app/src/main/java/ru/fo6osik/workjournal/NavigationTileButton.kt
+- app/src/main/java/ru/fo6osik/workjournal/WorkRecordsActivity.kt
+- app/src/main/res/layout/activity_work_records.xml
+- app/src/main/res/layout/activity_main.xml
+- app/src/main/AndroidManifest.xml
+- app/src/main/res/drawable/nav_warehouse.xml
+- app/src/main/java/ru/fo6osik/workjournal/WarehouseActivity.kt
+- app/src/main/res/layout/activity_warehouse.xml
+- app/src/androidTest/java/ru/fo6osik/workjournal/NavigationGridUiTest.kt
+- docs/codex-handoff.md
+Удалений нет. Room, резервные копии, подпись, CI и MAIN на этом коммите не изменены. Проверки: прочитаны текущие исходники и тест, добавлены проверки цвета и перехода на склад; сборка и Android-тесты нового кода в чате не выполнены. Тот же Draft PR #78 https://github.com/Arch-relic/AgroNaliz/pull/78, base feature/harvest-day-delete, main 859a4494fb2ccfdf2324082f363e17fe6be10014. Изображения полей требуют следующего отдельного коммита и безопасной миграции, не считать реализованными здесь.
+
+### 29.11.2026 — TEST 2000013: фото полей, Room25
+Задача: завершить согласованные дополнения по карточкам полей. Общую команду владельца на внесение всех изменений трактуем как согласование добавочной миграции в TEST, не production. Опорный коммит UI/склада 8f68b4131a5418a87f6a6a747f86036ebc4b9fc5, main 859a4494fb2ccfdf2324082f363e17fe6be10014, Draft PR #78 https://github.com/Arch-relic/AgroNaliz/pull/78. Добавлена отдельная таблица field_images(fieldId PK/FK→fields ON DELETE CASCADE, jpeg BLOB NOT NULL); MIGRATION_24_25 только CREATE TABLE, сохранены 1→24, без destructive fallback. Изображение хранится в Room, одно на поле, JPEG 1:1 до 1024px, <=512KiB, вход до 32MiB, ориентация EXIF. Выбор через системную галерею, без долговременного URI; предпросмотр вписать (по умолчанию) или центральное кадрирование; кнопка плюс/карандаш в заголовке, меню замены/удаления фото и удаления поля, полноэкранный просмотр. Архив поля сохраняет снимок, фактическое удаление каскадное. Полная копия JSON formatVersion1 содержит новую таблицу автоматически; старые 18..24 восстанавливаются без фото; merge 16,18..25 сохраняет старую логику сопоставления по имени и фото локального поля, фото импортируются только у вновь вставленных полей с remap ID. У существующих совпадающих по имени полей снимок не подменяется, даже если его нет — это осознанная защита от ошибочного сопоставления. Валидация JPEG/размеров/дубликатов/FK до записи, импорт транзакционный. Полное восстановление старой копии не содержит изображений, старые APK не могут читать Room25. Исправлено чтение nullable areaHa при импорте новых полей. Политика MAIN/CI, ключи, applicationId, versionName не изменены. Файлы:
+- app/src/main/java/ru/fo6osik/workjournal/AppDatabase.kt
+- app/src/main/java/ru/fo6osik/workjournal/DatabaseProvider.kt
+- app/src/main/java/ru/fo6osik/workjournal/HarvestBackupCompatibility.kt
+- app/src/main/java/ru/fo6osik/workjournal/FieldImage.kt
+- app/src/main/java/ru/fo6osik/workjournal/FieldImageCodec.kt
+- app/src/main/java/ru/fo6osik/workjournal/FieldImageBackup.kt
+- app/src/main/java/ru/fo6osik/workjournal/DatabaseBackupManager.kt
+- app/src/main/java/ru/fo6osik/workjournal/DataImportManager.kt
+- app/src/main/res/drawable/ic_field_add_image.xml
+- app/src/main/res/drawable/ic_field_edit.xml
+- app/src/main/java/ru/fo6osik/workjournal/FieldsActivity.kt
+- app/src/test/java/ru/fo6osik/workjournal/HarvestSliderRulesTest.kt
+- app/src/androidTest/java/ru/fo6osik/workjournal/HarvestFullBackup108Test.kt
+- app/src/androidTest/java/ru/fo6osik/workjournal/AppVersionUiTest.kt
+- app/src/androidTest/java/ru/fo6osik/workjournal/FieldImageTest.kt
+- docs/codex-handoff.md
+Удалённых файлов нет. Добавлены 4 целевых инструментальных сценария: квадрат/валидация, синтетическая миграция 24→25/каскад, restore/merge/remap/idempotence/legacy24, отказ при неверной связи. Существующие unit/backup/UI версии обновлены для нового случая там, где непосредственно затронуты. Проверки Android/JVM/Lint/сборка в текущей среде НЕ запущены; нет Android SDK/Gradle. Исторические аудиты Room24 и release gate не переписывались и не являются допуском Room25; их потребуется адаптировать и повторить перед MAIN. Перед обновлением TEST сделать резервную копию 24 и проверить её сохранность; не удалять приложение и не откатывать на APK Room24 поверх новой БД. Локальная сборка code 2000013 после синхронизации. MAIN не выпускать до независимой миграционной проверки на фактической предыдущей APK, проверки восстановления/импорта и отдельного разрешения владельца.
+
+Статическая повторная проверка коммита 77435d0c51cd49910f88b5794b61bf0b523e9d37: ограничение размера снимка при полном восстановлении проверяется перед общим BLOB-декодированием; явное закрытие in-memory Room в тестах не зависит от интерфейса Closeable. Файлы app/src/main/java/ru/fo6osik/workjournal/FieldImageCodec.kt, app/src/main/java/ru/fo6osik/workjournal/DatabaseBackupManager.kt, app/src/androidTest/java/ru/fo6osik/workjournal/FieldImageTest.kt и docs/codex-handoff.md; иных изменений нет. Реальные инструментальные и локальная сборка текущего HEAD ещё не выполнены. Для владельца TEST резервное копирование через «Опции → Резервное копирование → Создать резервную копию» сохраняет в изолированное TEST-хранилище; не удалять приложение/данные, не использовать MAIN backup для записи. Старые аудиты Room24 не считать проверкой 25. 
+
+### 29.11.2026 — исправление Lint TEST 2000013
+На смартфоне сборка head f6468b7b4c54b930683e0b611d4e6eecacff9a61 остановилась на :app:lintDebugTest (2 ошибки, 412 предупреждений; 3m28s; 51 задача, 29 executed/22 up-to-date). На скриншоте подтверждён AppCompatCustomView в FieldsActivity.kt:452. SquareFieldImageView наследует AppCompatImageView. Одновременно устранён аналогичный потенциальный AppCompatCustomView у NavigationTileButton: снова AppCompatButton, но собственная заливка рисуется независимо от background tint, foreground ripple с маской, invalidate при изменении цвета. Это сохраняет квадрат, центрирование, зелёную пульсацию и контракт Button без RestrictedApi и без подавления Lint. Второй текст ошибки на скриншоте отсутствует, его точная идентичность не подтверждена. Изменены только app/src/main/java/ru/fo6osik/workjournal/FieldsActivity.kt, app/src/main/java/ru/fo6osik/workjournal/NavigationTileButton.kt, docs/codex-handoff.md. Удалений нет. Room25/миграция/backup, ключи, CI, MAIN не изменены. Ветка feature/navigation-grid, main 859a4494fb2ccfdf2324082f363e17fe6be10014, Draft PR #78 https://github.com/Arch-relic/AgroNaliz/pull/78. Android проверки исправления в чате не запускались (SDK/Gradle недоступны). Повторить синхронизацию и локальную сборку 2000013; если Lint ещё не проходит, получить полный grep Error: из отчёта. Перед установкой создать отдельную резервную копию TEST Room24; downgrade не поддерживается.
+
+
+### 29.11.2026 — TEST 2000014: выравнивание плиток и реестр складов
+Продолжение Draft PR #78 https://github.com/Arch-relic/AgroNaliz/pull/78, ветка feature/navigation-grid, исходный head 0d6c64b6f6cd64fed19e407efee9f865cba92c98, main 859a4494fb2ccfdf2324082f363e17fe6be10014. MAIN не изменять. Снимки 2000013 показали смещение и обрезание плиток с двухстрочным текстом. Отключено baseline alignment во всех четырёх навигационных меню, равная высота внутри ряда; собственное рисование фона и иконки учитывает scroll координаты TextView. Склад: кнопка + Склад как + Поле, имя до 100 символов, статус Основной/Запасной, выбор пяти предварительных категорий (урожай, агрохимия, ГСМ, семена, прочее); 1–4 полноширинные карточки с 2/3 ширины под имя, справа метки в ряд, при 5+ две колонки, обратное перестроение при удалении. Высота по размеру полуплитки, растёт при необходимости; нажатие открывает редактор, удаление с подтверждением. Метки пока назначаются вручную; количественный учёт и связь с уборочной не реализованы.
+Room26: добавочная MIGRATION_25_26 создаёт warehouses с UUID, именем, статусом, битовой маской категорий и временем создания; остальные таблицы и ключи не меняются. Full backup formatVersion1 автоматически включает таблицу; старые 18..25 восстанавливаются без складов; merge старых сохраняет локальные склады, merge26 по UUID не перезаписывает существующие. Проверка строк до записи, дубликаты/невалидные категории отвергаются. Удаление приложения и downgrade недопустимы; перед установкой создать TEST backup Room25. Полное восстановление старой копии не содержит новых складов. MAIN release gate, CI, подпись, зависимости и applicationId не менялись.
+Файлы (созданные/изменённые, удалений нет):
+- app/src/main/java/ru/fo6osik/workjournal/NavigationTileButton.kt
+- app/src/main/res/layout/activity_main.xml
+- app/src/main/res/layout/activity_work_records.xml
+- app/src/main/res/layout/activity_machines.xml
+- app/src/main/res/layout/activity_season_menu.xml
+- app/src/main/java/ru/fo6osik/workjournal/AppDatabase.kt
+- app/src/main/java/ru/fo6osik/workjournal/DatabaseProvider.kt
+- app/src/main/java/ru/fo6osik/workjournal/HarvestBackupCompatibility.kt
+- app/src/main/java/ru/fo6osik/workjournal/DatabaseBackupManager.kt
+- app/src/main/java/ru/fo6osik/workjournal/DataImportManager.kt
+- app/src/androidTest/java/ru/fo6osik/workjournal/NavigationGridUiTest.kt
+- app/src/androidTest/java/ru/fo6osik/workjournal/AppVersionUiTest.kt
+- app/src/androidTest/java/ru/fo6osik/workjournal/FieldImageTest.kt
+- app/src/androidTest/java/ru/fo6osik/workjournal/HarvestFullBackup108Test.kt
+- app/src/test/java/ru/fo6osik/workjournal/HarvestSliderRulesTest.kt
+- docs/codex-handoff.md
+- app/src/main/java/ru/fo6osik/workjournal/Warehouse.kt
+- app/src/main/java/ru/fo6osik/workjournal/WarehouseBackup.kt
+- app/src/main/res/layout/activity_warehouse.xml
+- app/src/main/java/ru/fo6osik/workjournal/WarehouseActivity.kt
+- app/src/main/res/drawable/warehouse_chemistry.xml
+- app/src/main/res/drawable/warehouse_fuel.xml
+- app/src/main/res/drawable/warehouse_seeds.xml
+- app/src/main/res/drawable/warehouse_materials.xml
+- app/src/test/java/ru/fo6osik/workjournal/WarehouseRulesTest.kt
+- app/src/androidTest/java/ru/fo6osik/workjournal/WarehouseTest.kt
+Статическая проверка исходников/точечных замен, инструментальные тесты геометрии, миграции, CRUD, backup/merge и unit тесты порога добавлены/обновлены. Android SDK и Gradle в чате отсутствуют, git clone не работает (DNS), поэтому новый код НЕ собран, Unit/Lint и инструментальные тесты НЕ запущены. Локально после синхронизации ветки: bash ~/agronaliz-sync.sh; ~/agronaliz-compile.sh 2000014; затем обычная подпись ~/bin/agronaliz-build 2000014 при успехе. Кодовый SHA будет доступен в head PR; проверенного Android SHA пока нет. Перед MAIN необходимы независимая проверка миграций/backup и отдельное решение владельца.

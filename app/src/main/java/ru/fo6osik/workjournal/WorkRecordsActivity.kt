@@ -16,11 +16,10 @@ class WorkRecordsActivity : AppCompatActivity() {
         }
 
         findViewById<Button>(R.id.buttonSeasonWorks).setOnClickListener {
-            startActivity(Intent(this, SeasonWorksActivity::class.java))
+            startActivity(Intent(this, SeasonMenuActivity::class.java))
         }
-
-        findViewById<Button>(R.id.buttonHarvest).setOnClickListener {
-            startActivity(Intent(this, HarvestActivity::class.java))
+        findViewById<Button>(R.id.buttonWarehouse).setOnClickListener {
+            startActivity(Intent(this, WarehouseActivity::class.java))
         }
     }
 }

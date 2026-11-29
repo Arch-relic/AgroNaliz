@@ -256,9 +256,11 @@ object DatabaseBackupManager {
              * Это защищает от частичного или неправильного
              * восстановления.
              */
+            val expectedTables = currentTables - (if (database.version >= 25 && backupDatabaseVersion < 25) setOf("field_images") else emptySet()) -
+                (if (database.version >= 26 && backupDatabaseVersion < 26) setOf("warehouses") else emptySet())
             if (
-                currentTables != backupTables && !(database.version>=22 && backupDatabaseVersion<22 &&
-                    backupTables==currentTables-setOf("harvest_fuel_days","harvest_refuelings"))
+                expectedTables != backupTables && !(database.version>=22 && backupDatabaseVersion<22 &&
+                    backupTables==expectedTables-setOf("harvest_fuel_days","harvest_refuelings"))
             ) {
                 error(
                     "Структура резервной копии " +
@@ -266,7 +268,9 @@ object DatabaseBackupManager {
                 )
             }
 			
-			validateBackupRows(
+			FieldImageBackup.read(tablesJson, backupDatabaseVersion)
+            WarehouseBackup.read(tablesJson, backupDatabaseVersion)
+            validateBackupRows(
     database = database,
     tablesJson = tablesJson,
     tableNames = backupTables,
@@ -298,7 +302,8 @@ object DatabaseBackupManager {
                 /*
                  * Затем восстанавливаем таблицы.
                  */
-                for (tableName in backupTables) {
+                // Photos must be inserted after their owning fields.
+                for (tableName in backupTables.sortedBy { if (it == "field_images") 1 else 0 }) {
 
                     validateTableName(tableName)
 

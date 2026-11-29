@@ -80,7 +80,7 @@ class HarvestFullBackup108Test {
     }
     @Test fun fullJsonRestoresAllColumnsAndRelationshipsIntoSeparateDatabase()=runBlocking(Dispatchers.IO) {
         val uri=backup();val json=read(uri)
-        assertEquals(24,json.getInt("databaseVersion"))
+        assertEquals(26,json.getInt("databaseVersion"))
         for(table in tables) assertTrue(json.getJSONObject("tables").getJSONArray(table).length()>0)
         val result=DatabaseBackupManager.importBackup(context,uri,target)
         assertTrue(result.exceptionOrNull()?.stackTraceToString(),result.isSuccess)
@@ -107,6 +107,8 @@ class HarvestFullBackup108Test {
     }
     @Test fun room22BackupLeavesHistoricalAreasNullForRestoreAndMerge()=runBlocking(Dispatchers.IO) {
         val uri=backup();val json=read(uri);json.put("databaseVersion",22)
+        json.getJSONObject("tables").remove("field_images")
+        json.getJSONObject("tables").remove("warehouses")
         val legacyDays=json.getJSONObject("tables").getJSONArray("harvest_days")
         for(i in 0 until legacyDays.length()) legacyDays.getJSONObject(i).remove("reminderStepMinutes")
         val processes=json.getJSONObject("tables").getJSONArray("harvest_processes")
@@ -141,6 +143,8 @@ class HarvestFullBackup108Test {
     }
     @Test fun room23DefaultStepAndRepeatMergePreserveLocalStep()=runBlocking(Dispatchers.IO) {
         val uri=backup(); val json=read(uri);json.put("databaseVersion",23)
+        json.getJSONObject("tables").remove("field_images")
+        json.getJSONObject("tables").remove("warehouses")
         val days=json.getJSONObject("tables").getJSONArray("harvest_days")
         for(i in 0 until days.length()) days.getJSONObject(i).remove("reminderStepMinutes")
         write(uri,json)
@@ -176,7 +180,7 @@ class HarvestFullBackup108Test {
         val uri=backup(); val original=read(uri).toString()
         val old16=JSONObject(original).put("databaseVersion",16)
         val oldTables=old16.getJSONObject("tables")
-        for(t in listOf("harvest_processes","harvest_days","harvest_bunkers","harvest_fuel_days","harvest_refuelings","combine_specs")) oldTables.remove(t)
+        for(t in listOf("harvest_processes","harvest_days","harvest_bunkers","harvest_fuel_days","harvest_refuelings","combine_specs","field_images","warehouses")) oldTables.remove(t)
         write(uri,old16)
         val merge16=Room.inMemoryDatabaseBuilder(context,AppDatabase::class.java).build()
         try { assertTrue("merge supported v16",DataImportManager.importData(context,uri,merge16).isSuccess) }
@@ -184,6 +188,7 @@ class HarvestFullBackup108Test {
         assertTrue("full v16 must remain unsupported",DatabaseBackupManager.importBackup(context,uri,target).isFailure)
         for(version in 18..22) {
             val json=JSONObject(original).put("databaseVersion",version);val t=json.getJSONObject("tables")
+            t.remove("field_images"); t.remove("warehouses")
             val processes=t.getJSONArray("harvest_processes")
             for(i in 0 until processes.length()) { processes.getJSONObject(i).remove("fieldAreaSnapshotHa");processes.getJSONObject(i).remove("actualPlantedAreaHa") }
             val days=t.getJSONArray("harvest_days")

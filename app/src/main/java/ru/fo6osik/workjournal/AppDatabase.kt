@@ -23,6 +23,8 @@ import androidx.room.RoomDatabase
         CombineModelEngine::class,
 
         FieldEntity::class,
+        FieldImage::class,
+        Warehouse::class,
 
         WorkType::class,
         SeasonProcess::class,
@@ -44,7 +46,7 @@ import androidx.room.RoomDatabase
         HarvestBunker::class,
         CombineSpec::class
     ],
-    version = 24,
+    version = 26,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -61,6 +63,10 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun combineCatalogDao(): CombineCatalogDao
 
     abstract fun fieldDao(): FieldDao
+
+    abstract fun fieldImageDao(): FieldImageDao
+
+    abstract fun warehouseDao(): WarehouseDao
 
     abstract fun workTypeDao(): WorkTypeDao
 

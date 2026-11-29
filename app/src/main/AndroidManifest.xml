@@ -40,6 +40,8 @@
     android:name=".WorkRecordsActivity"
     android:exported="false" />
 
+<activity android:name=".WarehouseActivity" android:exported="false" />
+<activity android:name=".SeasonMenuActivity" android:exported="false" />
 <activity
     android:name=".SeasonWorksActivity"
     android:exported="false" />

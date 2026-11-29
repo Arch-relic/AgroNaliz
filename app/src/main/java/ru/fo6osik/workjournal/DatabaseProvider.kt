@@ -1693,6 +1693,24 @@ private val MIGRATION_16_17 =
         }
     }
 
+    val MIGRATION_25_26 = object : Migration(25, 26) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            database.execSQL("CREATE TABLE IF NOT EXISTS warehouses (uid TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL, status TEXT NOT NULL, resources INTEGER NOT NULL, createdAt INTEGER NOT NULL)")
+        }
+    }
+
+    val MIGRATION_24_25 = object : Migration(24, 25) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            database.execSQL("""
+                CREATE TABLE IF NOT EXISTS field_images (
+                    fieldId INTEGER NOT NULL PRIMARY KEY,
+                    jpeg BLOB NOT NULL,
+                    FOREIGN KEY(fieldId) REFERENCES fields(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+            """.trimIndent())
+        }
+    }
+
     val MIGRATION_23_24 = object : Migration(23, 24) {
         override fun migrate(database: SupportSQLiteDatabase) {
             database.execSQL("ALTER TABLE harvest_days ADD COLUMN reminderStepMinutes INTEGER NOT NULL DEFAULT 1")
@@ -1753,7 +1771,9 @@ private val MIGRATION_16_17 =
     MIGRATION_20_21,
     MIGRATION_21_22,
     MIGRATION_22_23,
-    MIGRATION_23_24
+    MIGRATION_23_24,
+    MIGRATION_24_25,
+    MIGRATION_25_26
 )
                     .build()
 

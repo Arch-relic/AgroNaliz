@@ -86,6 +86,8 @@ object DataImportManager {
                 sourceDatabaseVersion != 21 &&
                 sourceDatabaseVersion != 22 &&
                 sourceDatabaseVersion != 23 &&
+                !(database.version >= 25 && sourceDatabaseVersion == 24) &&
+                !(database.version >= 26 && sourceDatabaseVersion == 25) &&
                 sourceDatabaseVersion != database.version
             ) {
                 error(
@@ -118,6 +120,9 @@ object DataImportManager {
                 DatabaseBackupManager.validateBackupRows(database, tables, harvestTables, sourceDatabaseVersion)
                 HarvestBackupIntegrity.validate(tables)
             }
+
+            val fieldImages = FieldImageBackup.read(tables, sourceDatabaseVersion)
+            val warehouses = WarehouseBackup.read(tables, sourceDatabaseVersion)
 
             val counter =
                 Counter()
@@ -260,7 +265,8 @@ object DataImportManager {
                         tables.getJSONArray(
                             "fields"
                         ),
-                        counter
+                        counter,
+                        fieldImages
                     )
 					
                                     
@@ -495,6 +501,9 @@ val seasonProcessMap =
                     counter
                 )
 
+                for (warehouse in warehouses) {
+                    if (WarehouseBackup.merge(database, warehouse)) counter.added() else counter.skipped()
+                }
                 database.setTransactionSuccessful()
 
             } finally {
@@ -2218,7 +2227,8 @@ val seasonProcessMap =
     private fun importFields(
         database: SupportSQLiteDatabase,
         rows: JSONArray,
-        counter: Counter
+        counter: Counter,
+        fieldImages: Map<Long, ByteArray>
     ): Map<Long, Long> {
 
         val idMap =
@@ -2262,12 +2272,8 @@ val seasonProcessMap =
                                 )
                             )
 
-                            put(
-                                "areaHa",
-                                row.getDouble(
-                                    "areaHa"
-                                )
-                            )
+                            if (row.isNull("areaHa")) putNull("areaHa")
+                            else put("areaHa", row.getDouble("areaHa"))
 
                             putNullableString(
                                 this,
@@ -2300,7 +2306,16 @@ val seasonProcessMap =
                         database,
                         "fields",
                         values
-                    ).also {
+                    ).also { insertedId ->
+                        // Only new fields receive imported photos. A name match is not a
+                        // stable identity; preserve all data (including photos) of existing fields.
+                        fieldImages[oldId]?.let { bytes ->
+                            val imageValues = ContentValues().apply {
+                                put("fieldId", insertedId)
+                                put("jpeg", bytes)
+                            }
+                            check(database.insert("field_images", SQLiteDatabase.CONFLICT_ABORT, imageValues) != -1L)
+                        }
                         counter.added()
                     }
                 }
